@@ -48,15 +48,22 @@ def validate_model(data:dict[str,Any])->list[str]:
     concepts=data.get('concepts',[])
     ids=[c.get('id') for c in concepts if isinstance(c,dict)]
     if len(set(ids))!=len(concepts): problems.append('duplicate or invalid concept ids')
+    if ids.count('adnc:completion')!=1:
+        problems.append('exactly one adnc:completion concept is required')
     for c in concepts:
-        if not isinstance(c,dict): continue
+        if not isinstance(c,dict):
+            problems.append('invalid concept object');continue
         if c.get('id')=='adnc:completion':
             if (c.get('machine_id'),c.get('display_label'))!=(MACHINE,HUMAN):
                 problems.append('adnc:completion must use DONE_C/完了_C as concept labels')
             if LEGACY not in c.get('legacy_runtime_tokens',[]):
                 problems.append('legacy DONE runtime status must be preserved')
+            if c.get('runtime_status_alias') is not False:
+                problems.append('runtime_status_alias must be explicitly false')
             if c.get('machine_id') in c.get('legacy_runtime_tokens',[]):
                 problems.append('semantic id cannot be a runtime status alias')
+            if LEGACY in c.get('aliases',[]):
+                problems.append('DONE runtime status cannot be an ontology alias')
     for rel in data.get('relations',[]):
         if rel.get('subject') not in ids: problems.append('orphan relation source')
         obj=rel.get('object','')
@@ -78,12 +85,15 @@ def split_fences_for_markdown(text:str)->list[tuple[str,bool]]:
     """Return full lines and whether they belong to fenced code (for safe edits)."""
     parts=[]; fenced=False; fence_char=''; fence_len=0
     for line in text.splitlines(keepends=True):
-        m=re.match(r'^\s{0,3}(`{3,}|~{3,})',line)
+        # Four spaces or a tab starts indented Markdown code, not a live ID field.
+        if re.match(r'^(?: {4,}|\t)',line):
+            parts.append((line,True));continue
+        m=re.match(r'^ {0,3}(`{3,}|~{3,})([^\r\n]*)',line)
         if m:
-            token=m.group(1)
+            token,tail=m.groups()
             if not fenced:
                 fenced=True;fence_char=token[0];fence_len=len(token)
-            elif token[0]==fence_char and len(token)>=fence_len:
+            elif token[0]==fence_char and len(token)>=fence_len and not tail.strip():
                 parts.append((line,True));fenced=False;continue
         parts.append((line,fenced))
     return parts
@@ -142,11 +152,14 @@ def csv_cells_with_spans(text:str)->list[list[tuple[str,int,int]]]:
 def convert_csv(text:str)->tuple[str,list[dict[str,str]]]:
     rows=csv_cells_with_spans(text)
     if not rows:return text,[]
-    header=[v for v,_,_ in rows[0]]
+    # Lists exported by organisations may start with blank CSV records.
+    header_index=next((i for i,row in enumerate(rows) if row),None)
+    if header_index is None:return text,[]
+    header=[v for v,_,_ in rows[header_index]]
     target_indices=[i for i,name in enumerate(header) if name.strip() in CONCEPT_FIELDS]
     if not target_indices:return text,[]
     changes=[];replacements=[]
-    for rownum,row in enumerate(rows[1:],start=2):
+    for rownum,row in enumerate(rows[header_index+1:],start=header_index+2):
         for idx in target_indices:
             if idx<len(row) and row[idx][0]==LEGACY:
                 _,start,end=row[idx]
@@ -161,18 +174,43 @@ def convert_csv(text:str)->tuple[str,list[dict[str,str]]]:
     return result,changes
 
 
+def parsed_json(text:str)->Any:
+    """Decode JSON semantics (including Unicode escapes); reject duplicate keys."""
+    def unique_pairs(pairs):
+        obj={}
+        for key,value in pairs:
+            if key in obj:
+                raise ValueError('duplicate JSON key; manual review required: '+key)
+            obj[key]=value
+        return obj
+    return json.loads(text,object_pairs_hook=unique_pairs)
+
+
+def json_status_values(value:Any)->list[str]:
+    """Walk nested arrays/objects, inspecting the actual parsed status meaning."""
+    found=[]
+    if isinstance(value,dict):
+        for key,child in value.items():
+            if key.casefold() in STATUS_FIELDS and isinstance(child,str):
+                found.append(child)
+            found.extend(json_status_values(child))
+    elif isinstance(value,list):
+        for child in value:found.extend(json_status_values(child))
+    return found
+
+
 def change_one(path:Path,text:str)->tuple[str,list[dict[str,str]]]:
     changes=[]
     suffix=path.suffix.lower()
     if suffix=='.csv':return convert_csv(text)
     if suffix=='.json':
         # Refuse invalid data instead of corrupting JSON or silently reformatting it.
-        json.loads(text)
+        parsed_json(text)
         def edit_json(m:re.Match[str])->str:
             changes.append({'line':str(text.count('\n',0,m.start())+1), 'field':'explicit concept id', 'from':LEGACY,'to':MACHINE})
             return m.group(1)+MACHINE+m.group(2)
         updated=JSON_ASSIGN.sub(edit_json,text)
-        if changes:json.loads(updated)
+        if changes:parsed_json(updated)
         return updated,changes
     lines=split_fences_for_markdown(text) if suffix=='.md' else [(line,False) for line in text.splitlines(keepends=True)]
     updated_lines=[]
@@ -191,18 +229,28 @@ def audit_one(path:Path,text:str)->dict[str,Any]:
     statuses=[];illegal=[]
     suffix=path.suffix.lower()
     if suffix=='.csv':
-        rows=list(csv.reader(io.StringIO(text,newline=''),strict=True))
-        if rows:
-            status_idxs=[idx for idx,key in enumerate(rows[0]) if key.strip().lower() in STATUS_FIELDS]
-            for row_number,row in enumerate(rows[1:],start=2):
-                if any(idx<len(row) and row[idx]==LEGACY for idx in status_idxs):statuses.append(row_number)
-                if any(idx<len(row) and row[idx]==MACHINE for idx in status_idxs):illegal.append(row_number)
+        rows=csv_cells_with_spans(text)
+        header_index=next((i for i,row in enumerate(rows) if row),None)
+        if header_index is not None:
+            keys=[v for v,_,_ in rows[header_index]]
+            status_idxs=[idx for idx,key in enumerate(keys) if key.strip().casefold() in STATUS_FIELDS]
+            for row in rows[header_index+1:]:
+                for idx in status_idxs:
+                    if idx>=len(row):continue
+                    val,start,_=row[idx]
+                    line=text.count('\n',0,start)+1
+                    if val.strip()==LEGACY:statuses.append(line)
+                    if val.strip()==MACHINE:illegal.append(line)
     elif suffix=='.json':
-        # Operate on the whole text: valid JSON can break key/value across lines.
-        for m in re.finditer(r'"(?:status|status_code|job_status|state|状態|ステータス|queue_status)"\s*:\s*"DONE"',text,re.I):
-            statuses.append(text.count('\n',0,m.start())+1)
-        for m in JSON_STATUS_BAD.finditer(text):
-            illegal.append(text.count('\n',0,m.start())+1)
+        # JSON escapes are semantically decoded before assessing runtime status.
+        values=json_status_values(parsed_json(text))
+        raw_normal=[text.count('\n',0,m.start())+1 for m in re.finditer(
+            r'"(?:status|status_code|job_status|state|状態|ステータス|queue_status)"\s*:\s*"DONE"',text,re.I)]
+        raw_bad=[text.count('\n',0,m.start())+1 for m in JSON_STATUS_BAD.finditer(text)]
+        normal_count=sum(1 for val in values if val.strip()==LEGACY)
+        bad_count=sum(1 for val in values if val.strip()==MACHINE)
+        statuses=raw_normal[:normal_count]+[1]*max(0,normal_count-len(raw_normal))
+        illegal=raw_bad[:bad_count]+[1]*max(0,bad_count-len(raw_bad))
     else:
         lines=(split_fences_for_markdown(text) if suffix=='.md' else
                [(line,False) for line in text.splitlines(keepends=True)])
@@ -263,7 +311,8 @@ def run(mode:str,src:Path,model:Path,output:Path|None=None)->dict[str,Any]:
 
 def self_test()->dict[str,Any]:
     data={'stage':'EXPERIMENT_NOT_ORG_STANDARD','concepts':[{'id':'adnc:completion','machine_id':'DONE_C',
-          'display_label':'完了_C','legacy_runtime_tokens':['DONE']}],'relations':[]}
+          'display_label':'完了_C','legacy_runtime_tokens':['DONE'],
+          'runtime_status_alias':False,'aliases':['完了']}],'relations':[]}
     with tempfile.TemporaryDirectory(prefix='adnc_ontology_lite_') as td:
         base=Path(td); model=base/'ontology_lite.json'; model.write_text(json.dumps(data,ensure_ascii=False))
         kb=base/'org-kb';kb.mkdir()
@@ -316,13 +365,57 @@ def self_test()->dict[str,Any]:
         assert not sample_record['suspected_status_collision_lines']
         bad=dict(data);bad['concepts']=[dict(data['concepts'][0],machine_id='DONE')]
         assert validate_model(bad)
+        # Reviewer regressions: encoded and nested status values block staging.
+        for input_json in ('{"st\\u0061tus":"DONE_C","concept_id":"DONE"}',
+                           '{"status":"D\\u004fNE_C","concept_id":"DONE"}',
+                           '{"items":[{"status":"DONE_C","concept_id":"DONE"}]}'):
+            p=kb/'review.json';p.write_text(input_json,encoding='utf-8')
+            recorded=audit_one(p,input_json)
+            assert recorded['suspected_status_collision_lines'], input_json
+            blocked=base/('blocked'+str(len(input_json)))
+            try:run('convert',kb,model,blocked)
+            except ValueError:pass
+            else:raise AssertionError('escaped/nested status collision must block')
+            assert not blocked.exists()
+            p.unlink()
+        # Genuine nested explicit concept ID is changed, status is not.
+        p=kb/'review.json'
+        p.write_text('{"nested":{"concept_id":"DONE","status":"DONE"}}',encoding='utf-8')
+        out2=base/'stage_review'
+        result2=run('convert',kb,model,out2)
+        assert result2['candidate_replacements']>=1
+        assert json.loads((out2/'review.json').read_text())=={'nested':{'concept_id':'DONE_C','status':'DONE'}}
+        p.unlink()
+        # Markdown: 4-space code and false closing fence must remain verbatim.
+        md='    概念ID: DONE\n```yaml\n概念ID: DONE\n```trailing\n概念ID: DONE\n```\n概念ID: DONE\n'
+        converted,ch=change_one(base/'review.md',md)
+        assert converted.count('概念ID: DONE_C')==1 and len(ch)==1
+        assert '    概念ID: DONE' in converted and '```trailing\n概念ID: DONE' in converted
+        # CSV leading blank rows, whitespace-padded invalid status, and formatting.
+        inp='\r\nconcept_id,status,notes\r\n"DONE"," DONE_C ","unchanged"\r\n'
+        record=audit_one(base/'review.csv',inp)
+        assert record['suspected_status_collision_lines']
+        converted,ch=change_one(base/'review.csv',inp)
+        assert converted=='\r\nconcept_id,status,notes\r\n"DONE_C"," DONE_C ","unchanged"\r\n'
+        assert len(ch)==1
+        # Schema invariants: missing completion, true runtime alias, DONE alias.
+        without={**data,'concepts':[]}
+        assert validate_model(without)
+        alias_on={**data,'concepts':[dict(data['concepts'][0],runtime_status_alias=True)]}
+        assert validate_model(alias_on)
+        runtime_alias={**data,'concepts':[dict(data['concepts'][0],aliases=['DONE'])]}
+        assert validate_model(runtime_alias)
         assert run('check-model',kb,model)['status']=='PASS'
     return {'status':'PASS','cases':['model_validation','manual_concept_field_conversion','json_preserved_structure',
       'csv_semantic_only','legacy_runtime_status_preserved','unrelated_document_unchanged',
       'status_collision_reported','staging_readback','source_unchanged','existing_output_refused',
       'bad_model_refused','fenced_code_protected','crlf_preserved','collision_blocks_staging',
       'csv_quotes_preserved','csv_blank_lines_preserved','json_multiline_status_collision',
-      'markdown_status_comment_collision','markdown_fenced_status_ignored']}
+      'markdown_status_comment_collision','markdown_fenced_status_ignored',
+       'json_escaped_status_key','json_escaped_status_value','json_nested_collision',
+       'json_nested_concept_id','markdown_indented_code','markdown_false_closing_fence',
+       'csv_leading_blank_records','csv_padded_status_collision',
+       'model_missing_completion','model_runtime_alias_true','model_legacy_done_alias_rejected']}
 
 
 def main(argv:list[str]|None=None)->int:
