@@ -114,6 +114,8 @@ EDIT_REF_UPDATE_PLAYBOOK=https://github.com/Yosio-DMZ-C/AD-C-Shared-Knowledge/bl
 
 ### Playbook・ワークシートの作成・更新：作り込みは濃く、運用は軽く（2026-11-08 本人採用方針）
 
+**Designer’s Noteの更新漏れ防止（Playbook作成・改訂者だけ）**：既存[作成・更新ワークシート](../templates/PLAYBOOK_TEMPLATE.md)の「Designer’s Noteの更新内容」欄で、単純バグ修正を除く新設・実質改訂の設計理由を先に短く言語化し、完成時には**実際に変更前後のNoteを比較**する。[check_designer_note.py](../templates/check_designer_note.py)で追記文章の新規出現を確認できないならその改訂の検収PASSにはしない。`design`で更新予定が書かれただけでは未検証。既存Noteを紐付けられない場合は対象近傍のNoteまたは既存案件KBへ記録し、必要なら権限内の一時エクスポートで比較する。**例外は元の意味・仕様・挙動を変えない単純なバグ修正のみ**で、修正対象と変更なしの根拠を明示する。例外申告だけでは仕様変更の不存在を自動証明しない。通常利用・軽微な独立作業に毎回の新規承認や確認を課さず、既存の採否・安全条件を維持。
+
 **共通概念・関係を改訂するときのDesigner’s Note継承**：専門Playbookの実質変更のうち、組織横断の用語定義・同義語・関係・`_C`識別子を変える場合、既存の局所Designer’s Noteまたは既存案件記録に旧→新・理由・保持・影響先・採用状態・実測を残す。通常実行や単純誤字修正へ新しい審査を増やさず、作者向け[作成更新ワークシート](../templates/PLAYBOOK_TEMPLATE.md)の既存欄を使う。
 
 **概念名と実行状態を分離する局所実証（2026-12-02、PR #67）**：`完了_C`／`DONE_C`は機械定義のある概念名であり、実行状態`DONE`の改名・完了保証ではない。Playbook作者は、共有用語を導入・変更するときにだけ[既存テンプレートのOntology-lite補助](../templates/PLAYBOOK_TEMPLATE.md)へ。`ontology_lite_tool.py`の監査と変換計画を使い、組織KB側は正本を直接変更せず、許可されたCSV/JSON/Markdown/TXTの一時エクスポートで候補を調べる。専門・組織固有の意味、Designer’s Note、既存状態遷移は保持し、コード・KBの全件置換や追加台帳はしない。
