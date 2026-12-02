@@ -60,12 +60,20 @@
     },
     {
       "id": "adnc:completion",
-      "label": "完了",
+      "label": "完了_C",
       "aliases": [
         "DONE",
         "完了"
       ],
-      "meaning": "該当する正式Playbookの完了条件を満たしたとする判断。全組織共通の状態遷移を新設しない。"
+      "meaning": "該当する正式Playbookの完了条件を満たしたとする判断。全組織共通の状態遷移を新設しない。",
+      "machine_id": "DONE_C",
+      "display_label": "完了_C",
+      "semantic_kind": "computer_defined_concept",
+      "legacy_runtime_tokens": [
+        "DONE"
+      ],
+      "runtime_status_alias": false,
+      "verification_note": "名前に_Cがあっても完了の成立証明ではない。実行状態DONEは専門Playbook・案件KB側の既存定義を維持。"
     }
   ],
   "relations": [
@@ -123,5 +131,14 @@
       "role": "個々のJOB状態・採否・実行権限の優先正本"
     }
   ],
-  "safety": "本ファイルは参照例。データベース作成、外部送信、状態変更、正式採否、既存正本への上書きを行わない。"
+  "safety": "本ファイルは参照例。データベース作成、外部送信、状態変更、正式採否、既存正本への上書きを行わない。",
+  "naming_policy": {
+    "marker_suffix": "_C",
+    "meaning": "コンピューターに定義がある概念・関係を示す印。状態の真偽や実行済みを保証しない。",
+    "applies_to": "採用した明示的な概念ID・表示ラベルだけ。全文章・既存ランタイム状態を自動改名しない。",
+    "human_example": "完了_C",
+    "machine_example": "DONE_C",
+    "migration_rule": "明示した意味ID欄に限り旧DONEをDONE_Cへ変換候補とする。status/state/QUEUE等は保護。",
+    "scope": "本版は委任・配送業務の最小実証だけ。組織標準としての採用は未決。"
+  }
 }
