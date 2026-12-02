@@ -9,7 +9,12 @@
     "配送",
     "送信",
     "受領",
-    "委任"
+    "委任",
+    "DONE_C",
+    "完了_C",
+    "concept_id",
+    "semantic_id",
+    "概念ID"
   ],
   "concepts": [
     {
