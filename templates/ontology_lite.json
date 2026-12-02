@@ -1,0 +1,127 @@
+{
+  "schema": "adnc.ontology-lite.authoring.v0",
+  "stage": "EXPERIMENT_NOT_ORG_STANDARD",
+  "scope_id": "adnc:work-delegation",
+  "purpose": "Playbook作成・改訂時に『送信・受領・実務結果・検収・完了』を同じ意味と誤認しないための参照補助。現行専門Playbookの語義や判定を上書きしない。",
+  "activation_terms": [
+    "Work60",
+    "JOB",
+    "配送",
+    "送信",
+    "受領",
+    "委任"
+  ],
+  "concepts": [
+    {
+      "id": "adnc:job",
+      "label": "仕事",
+      "aliases": [
+        "JOB"
+      ],
+      "meaning": "実行する実務単位。指示文や送信イベントそのものではない。"
+    },
+    {
+      "id": "adnc:dispatch",
+      "label": "送信・配送",
+      "aliases": [
+        "配送",
+        "送信",
+        "指示送信"
+      ],
+      "meaning": "指示を送る操作またはその記録。担当による受領を意味しない。"
+    },
+    {
+      "id": "adnc:receipt",
+      "label": "受領",
+      "aliases": [
+        "受領",
+        "受信確認"
+      ],
+      "meaning": "担当側で指示を受け取ったことを示す記録。送信記録だけでは確認できない。"
+    },
+    {
+      "id": "adnc:work-result",
+      "label": "実務結果",
+      "aliases": [
+        "成果",
+        "実行結果"
+      ],
+      "meaning": "担当が実際に処理した結果。回答文や配送記録のみとは区別する。"
+    },
+    {
+      "id": "adnc:verification",
+      "label": "検収",
+      "aliases": [
+        "実測",
+        "検証",
+        "読戻し"
+      ],
+      "meaning": "現物やログに基づく確認。自己申告だけを検収としない。"
+    },
+    {
+      "id": "adnc:completion",
+      "label": "完了",
+      "aliases": [
+        "DONE",
+        "完了"
+      ],
+      "meaning": "該当する正式Playbookの完了条件を満たしたとする判断。全組織共通の状態遷移を新設しない。"
+    }
+  ],
+  "relations": [
+    {
+      "subject": "adnc:dispatch",
+      "predicate": "not_equivalent_to",
+      "object": "adnc:receipt"
+    },
+    {
+      "subject": "adnc:receipt",
+      "predicate": "not_equivalent_to",
+      "object": "adnc:work-result"
+    },
+    {
+      "subject": "adnc:work-result",
+      "predicate": "requires_separate_check",
+      "object": "adnc:verification"
+    },
+    {
+      "subject": "adnc:completion",
+      "predicate": "interpreted_under",
+      "object": "該当する現行専門Playbookの完了条件"
+    }
+  ],
+  "reference_checks": {
+    "receipt": {
+      "required_refs": [
+        "receipt_ref"
+      ],
+      "interpretation": "受領と呼ぶ主張の根拠参照先の有無のみ確認。参照先内容を検証しない。"
+    },
+    "complete": {
+      "required_refs": [
+        "result_ref",
+        "verification_ref"
+      ],
+      "interpretation": "完了と呼ぶ主張の実務結果・検収証拠の参照先の有無のみ確認。正式Playbookの完了要件全体は検証しない。"
+    }
+  },
+  "sources": [
+    {
+      "path": "README.md",
+      "role": "組織の共通入口と通常利用時の意味の正本"
+    },
+    {
+      "path": "docs/DEVELOPMENT_WORKFLOW_PRACTICES.md",
+      "role": "作成・更新と検収の採用済み手順"
+    },
+    {
+      "path": "skills/communication-navigation/SKILL.md",
+      "role": "実行・出力の共通契約"
+    },
+    {
+      "path": "対象専門Playbook／案件KB",
+      "role": "個々のJOB状態・採否・実行権限の優先正本"
+    }
+  ],
+  "safety": "本ファイルは参照例。データベース作成、外部送信、状態変更、正式採否、既存正本への上書きを行わない。"
+}
