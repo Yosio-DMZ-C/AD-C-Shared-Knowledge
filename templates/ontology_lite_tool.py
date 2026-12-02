@@ -151,6 +151,12 @@ def audit_one(path:Path,text:str)->dict[str,Any]:
     illegal=[]
     for i,line in enumerate(text.splitlines(),start=1):
         if JSON_STATUS_BAD.search(line) or MD_STATUS_BAD.search(line):illegal.append(i)
+    if path.suffix.lower()=='.csv':
+        rows=list(csv.reader(io.StringIO(text,newline='')))
+        if rows:
+            status_idxs=[idx for idx,key in enumerate(rows[0]) if key.strip().lower() in STATUS_FIELDS]
+            for row_number,row in enumerate(rows[1:],start=2):
+                if any(idx<len(row) and row[idx]==MACHINE for idx in status_idxs):illegal.append(row_number)
     counts={term:len(re.findall(r'(?<![A-Za-z0-9_])'+re.escape(term)+r'(?![A-Za-z0-9_])',text)) for term in ('DONE','DONE_C')}
     counts[HUMAN]=text.count(HUMAN)
     return {'file':str(path),'tokens':counts,'legacy_runtime_line_candidates':statuses,
@@ -174,18 +180,23 @@ def run(mode:str,src:Path,model:Path,output:Path|None=None)->dict[str,Any]:
         outabs=output.resolve()
         if outabs==root or root in outabs.parents:
             raise ValueError('output must be outside the source KB tree')
-    results=[];converted=[]
+    results=[];converted=[];prepared=[]
     for path in fs:
         text=path.read_bytes().decode('utf-8-sig')
         record=audit_one(path,text)
         new,changes=change_one(path,text)
         results.append(record)
-        if mode=='convert' and changes:
+        prepared.append((path,new,changes))
+    if mode=='convert' and any(r['suspected_status_collision_lines'] for r in results):
+        raise ValueError('DONE_C found in runtime status fields; inspect plan and correct the meaning before staging')
+    if mode=='convert':
+        for path,new,changes in prepared:
+            if not changes:continue
             base=src if src.is_dir() else src.parent
             relative=path.relative_to(base)
             target=output/relative
             target.parent.mkdir(parents=True,exist_ok=True)
-            # Preserve exactly the bytes of the old file except targeted field values
+            # Preserve original BOM/line endings except CSV serialization that can adjust quotes.
             target.write_bytes((b'\xef\xbb\xbf' if path.read_bytes().startswith(b'\xef\xbb\xbf') else b'')+new.encode('utf-8'))
             if target.read_bytes().decode('utf-8-sig')!=new:raise IOError('staging read-back mismatch: '+str(target))
             converted.append(str(target))
@@ -215,6 +226,11 @@ def self_test()->dict[str,Any]:
         assert plan['candidate_replacements']==4
         assert plan['suspected_status_collisions']==1
         out=base/'stage'
+        try:run('convert',kb,model,out)
+        except ValueError as exc: assert 'status fields' in str(exc)
+        else:raise AssertionError('status collision should block staging')
+        assert not out.exists()
+        (kb/'collision.md').unlink()
         result=run('convert',kb,model,out)
         assert result['source_files_modified'] is False
         assert len(result['staged_files'])==4
@@ -236,7 +252,7 @@ def self_test()->dict[str,Any]:
     return {'status':'PASS','cases':['model_validation','manual_concept_field_conversion','json_preserved_structure',
       'csv_semantic_only','legacy_runtime_status_preserved','unrelated_document_unchanged',
       'status_collision_reported','staging_readback','source_unchanged','existing_output_refused',
-      'bad_model_refused','fenced_code_protected','crlf_preserved']}
+      'bad_model_refused','fenced_code_protected','crlf_preserved','collision_blocks_staging']}
 
 
 def main(argv:list[str]|None=None)->int:
