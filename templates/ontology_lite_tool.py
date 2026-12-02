@@ -33,7 +33,7 @@ MD_ASSIGN=re.compile(r'(?im)^(\s*(?:CONCEPT_ID|SEMANTIC_ID|concept_id|semantic_i
 # JSON: no parse-and-reserialize, so the user's formatting and other keys survive.
 JSON_ASSIGN=re.compile(r'("(?:concept_id|semantic_id|概念ID)"\s*:\s*")DONE(")')
 JSON_STATUS_BAD=re.compile(r'"(?:status|status_code|job_status|state|状態|ステータス|queue_status)"\s*:\s*"DONE_C"',re.I)
-MD_STATUS_BAD=re.compile(r'(?im)^\s*(?:status|status_code|job_status|state|状態|ステータス|queue_status)\s*[:=]\s*["\']?DONE_C(?:["\']?\s*)$')
+MD_STATUS_BAD=re.compile(r'(?im)^\s*(?:status|status_code|job_status|state|状態|ステータス|queue_status)\s*[:=]\s*["\']?DONE_C["\']?\s*(?:#.*)?$')
 
 
 def load_model(path: Path)->dict[str,Any]:
@@ -93,26 +93,72 @@ def preserve_newline(text:str)->str:
     return '\r\n' if '\r\n' in text else '\n'
 
 
+def csv_cells_with_spans(text:str)->list[list[tuple[str,int,int]]]:
+    """Read RFC-style comma CSV while retaining each cell's source offsets.
+
+    Offsets allow replacement only in the designated ID cell, preserving all
+    other quotes, whitespace, CRLF and original formatting byte-for-byte.
+    Refuse unexpected dialect or malformed quoting rather than rewrite it.
+    """
+    rows=[];row=[];i=0;n=len(text)
+    while i<n:
+        if text[i] in '\r\n' and not row:
+            rows.append([])  # preserve an empty physical CSV record
+            i+=2 if text[i:i+2]=='\r\n' else 1
+            continue
+        if text[i]=='"':
+            i+=1;start=i
+            while i<n:
+                if text[i]=='"':
+                    if i+1<n and text[i+1]=='"':i+=2;continue
+                    end=i;i+=1;break
+                i+=1
+            else:raise ValueError('unclosed quoted CSV cell')
+            if i<n and text[i] not in ',\r\n':
+                raise ValueError('unsupported CSV dialect following quoted cell')
+            value=text[start:end].replace('""','"')
+        else:
+            start=i
+            while i<n and text[i] not in ',\r\n':
+                if text[i]=='"':raise ValueError('unexpected CSV quote in unquoted cell')
+                i+=1
+            end=i;value=text[start:end]
+        row.append((value,start,end))
+        if i<n and text[i]==',':
+            i+=1
+            if i==n:row.append(('',i,i));rows.append(row);break
+            continue
+        if i<n and text[i] in '\r\n':
+            if text[i]=='\r' and i+1<n and text[i+1]=='\n':i+=2
+            else:i+=1
+        rows.append(row);row=[]
+    # Double-check the offsets against Python's CSV parser; refuse ambiguity.
+    canonical=list(csv.reader(io.StringIO(text,newline=''),strict=True))
+    if [[v for v,_,_ in r] for r in rows]!=canonical:
+        raise ValueError('CSV offsets and parser disagree; needs manual review')
+    return rows
+
+
 def convert_csv(text:str)->tuple[str,list[dict[str,str]]]:
-    # Keep original text when no relevant semantic-column edit is required.
-    source=io.StringIO(text,newline='')
-    rd=csv.reader(source)
-    rows=list(rd)
-    if not rows: return text,[]
-    header=rows[0]
+    rows=csv_cells_with_spans(text)
+    if not rows:return text,[]
+    header=[v for v,_,_ in rows[0]]
     target_indices=[i for i,name in enumerate(header) if name.strip() in CONCEPT_FIELDS]
     if not target_indices:return text,[]
-    changes=[]
+    changes=[];replacements=[]
     for rownum,row in enumerate(rows[1:],start=2):
         for idx in target_indices:
-            if idx<len(row) and row[idx]==LEGACY:
-                changes.append({'line':str(rownum),'field':header[idx],'from':LEGACY,'to':MACHINE})
-                row[idx]=MACHINE
+            if idx<len(row) and row[idx][0]==LEGACY:
+                _,start,end=row[idx]
+                # A plain or quoted DONE cell is an exact 4-byte token.
+                if text[start:end]!=LEGACY:raise ValueError('unsupported CSV concept encoding')
+                changes.append({'line':str(text.count('\n',0,start)+1),
+                                'field':header[idx],'from':LEGACY,'to':MACHINE})
+                replacements.append((start,end))
     if not changes:return text,[]
-    out=io.StringIO(newline='')
-    writer=csv.writer(out,lineterminator=preserve_newline(text))
-    writer.writerows(rows)
-    return out.getvalue(),changes
+    result=text
+    for start,end in reversed(replacements):result=result[:start]+MACHINE+result[end:]
+    return result,changes
 
 
 def change_one(path:Path,text:str)->tuple[str,list[dict[str,str]]]:
@@ -141,22 +187,30 @@ def change_one(path:Path,text:str)->tuple[str,list[dict[str,str]]]:
 
 
 def audit_one(path:Path,text:str)->dict[str,Any]:
-    new,changes=change_one(path,text)
-    statuses=[]
-    # Existing DONE is an operational state: never a conversion target by itself.
-    for i,line in enumerate(text.splitlines(),start=1):
-        if (re.search(r'\b(?:status|state|job_status|状態|ステータス)\b\s*[:=]\s*["\']?DONE\b',line,re.I)
-          or re.search(r'"(?:status|state|job_status|状態|ステータス)"\s*:\s*"DONE"',line,re.I)):
-            statuses.append(i)
-    illegal=[]
-    for i,line in enumerate(text.splitlines(),start=1):
-        if JSON_STATUS_BAD.search(line) or MD_STATUS_BAD.search(line):illegal.append(i)
-    if path.suffix.lower()=='.csv':
-        rows=list(csv.reader(io.StringIO(text,newline='')))
+    _,changes=change_one(path,text)
+    statuses=[];illegal=[]
+    suffix=path.suffix.lower()
+    if suffix=='.csv':
+        rows=list(csv.reader(io.StringIO(text,newline=''),strict=True))
         if rows:
             status_idxs=[idx for idx,key in enumerate(rows[0]) if key.strip().lower() in STATUS_FIELDS]
             for row_number,row in enumerate(rows[1:],start=2):
+                if any(idx<len(row) and row[idx]==LEGACY for idx in status_idxs):statuses.append(row_number)
                 if any(idx<len(row) and row[idx]==MACHINE for idx in status_idxs):illegal.append(row_number)
+    elif suffix=='.json':
+        # Operate on the whole text: valid JSON can break key/value across lines.
+        for m in re.finditer(r'"(?:status|status_code|job_status|state|状態|ステータス|queue_status)"\s*:\s*"DONE"',text,re.I):
+            statuses.append(text.count('\n',0,m.start())+1)
+        for m in JSON_STATUS_BAD.finditer(text):
+            illegal.append(text.count('\n',0,m.start())+1)
+    else:
+        lines=(split_fences_for_markdown(text) if suffix=='.md' else
+               [(line,False) for line in text.splitlines(keepends=True)])
+        for i,(line,in_fence) in enumerate(lines,start=1):
+            if in_fence:continue
+            if re.search(r'(?i)^\s*(?:status|status_code|job_status|state|状態|ステータス|queue_status)\s*[:=]\s*["\']?DONE["\']?\s*(?:#.*)?$',line.rstrip('\r\n')):
+                statuses.append(i)
+            if MD_STATUS_BAD.search(line.rstrip('\r\n')):illegal.append(i)
     counts={term:len(re.findall(r'(?<![A-Za-z0-9_])'+re.escape(term)+r'(?![A-Za-z0-9_])',text)) for term in ('DONE','DONE_C')}
     counts[HUMAN]=text.count(HUMAN)
     return {'file':str(path),'tokens':counts,'legacy_runtime_line_candidates':statuses,
@@ -196,7 +250,7 @@ def run(mode:str,src:Path,model:Path,output:Path|None=None)->dict[str,Any]:
             relative=path.relative_to(base)
             target=output/relative
             target.parent.mkdir(parents=True,exist_ok=True)
-            # Preserve original BOM/line endings except CSV serialization that can adjust quotes.
+            # Preserve original BOM, CRLF, quoting and all unchanged CSV cells.
             target.write_bytes((b'\xef\xbb\xbf' if path.read_bytes().startswith(b'\xef\xbb\xbf') else b'')+new.encode('utf-8'))
             if target.read_bytes().decode('utf-8-sig')!=new:raise IOError('staging read-back mismatch: '+str(target))
             converted.append(str(target))
@@ -246,13 +300,29 @@ def self_test()->dict[str,Any]:
         try:run('convert',kb,model,out)
         except ValueError:pass
         else:raise AssertionError('existing output must fail closed')
+        # Regression: quoted CSV and blank lines keep every unrelated source byte.
+        csv_source='concept_id,status,notes\r\n"DONE","DONE","memo"\r\n\r\n'
+        csv_result,csv_changes=convert_csv(csv_source)
+        assert csv_result=='concept_id,status,notes\r\n"DONE_C","DONE","memo"\r\n\r\n'
+        assert len(csv_changes)==1
+        # Regression: JSON key/value may be separated by line breaks.
+        json_record=audit_one(base/'status.json','{\n"concept_id":"DONE",\n"status":\n"DONE_C"\n}')
+        assert json_record['suspected_status_collision_lines']==[3]
+        # Regression: comment-suffixed invalid status must block conversion.
+        comment_record=audit_one(base/'comment.md','概念ID: DONE\nstatus: DONE_C # mistaken\n')
+        assert comment_record['suspected_status_collision_lines']==[2]
+        # Regression: fenced code samples are not real runtime values.
+        sample_record=audit_one(base/'example.md','概念ID: DONE\n```yaml\nstatus: DONE_C\n```\n')
+        assert not sample_record['suspected_status_collision_lines']
         bad=dict(data);bad['concepts']=[dict(data['concepts'][0],machine_id='DONE')]
         assert validate_model(bad)
         assert run('check-model',kb,model)['status']=='PASS'
     return {'status':'PASS','cases':['model_validation','manual_concept_field_conversion','json_preserved_structure',
       'csv_semantic_only','legacy_runtime_status_preserved','unrelated_document_unchanged',
       'status_collision_reported','staging_readback','source_unchanged','existing_output_refused',
-      'bad_model_refused','fenced_code_protected','crlf_preserved','collision_blocks_staging']}
+      'bad_model_refused','fenced_code_protected','crlf_preserved','collision_blocks_staging',
+      'csv_quotes_preserved','csv_blank_lines_preserved','json_multiline_status_collision',
+      'markdown_status_comment_collision','markdown_fenced_status_ignored']}
 
 
 def main(argv:list[str]|None=None)->int:
