@@ -66,6 +66,7 @@ AI_NAV_PY_PATH=NONE
 | 変更したい結果 | 人間の希望・経験・違和感・成功条件・対象外・元の問題。AIが仮記入し、必要な疑問だけ人間に返す |
 | 保持する部分・疑問点 | 採用済み固定文面・素材・安全条件・本人判断・既存の成功箇所。意図不明は原文と機能を保持。削除候補は明白な意味重複／実測で不要／意図不明に区別。残る疑問は原文箇所・利用場面・不明点と根拠・影響・人間への質問をまとめ、回答・採否理由を既存Note／案件へ。独立した改善は継続 |
 | 局所の理由 | **対象Playbookと同一フォルダの `DESIGNER_NOTE.md` 等**を改訂・障害時に取得。実行本文には採用理由・禁止事項・設計上の重要点を短く見える形で保持。Python末尾コメントとリーダー全体Noteは必要時のみ |
+| **Designer’s Noteの更新内容（新設・実質改訂）** | 今回Noteへ残す**設計上の判断・理由・維持条件・影響先**を、改訂案に沿って短く記載。既存Noteを変更前に確認し、変更後は実際のNoteに追記・保存・読戻しする。**更新内容の空欄・「更新なし」・確認だけで完了扱いしない。** 例外は**元の仕様・意味・挙動を維持する単純バグ修正**のみ（理由と「変更なし」を明示）。既存のNoteがなければ当該Playbook近傍のNoteまたは既存案件KBを利用し、別の台帳を増やさない。変更前後のNote内容は[実行用チェッカー](./check_designer_note.py)で比較できる（組織KBでは権限内の一時エクスポートを利用）。 |
 | 情報取得・事前準備（新設・実質改訂時必須） | 必要情報ごとに実取得したフォルダパス＋ファイル名／安定ID／直接URL、取得操作を実行本文の使用箇所へ記載。変動情報は接続先・検索条件・対象範囲・現行判定、未発見は実証済み探索入口と代替。使える素材・テンプレート・入力例・既定値・ツールを前もって用意し、ツールの実体パス・起動方法・入出力・必要環境・代替を確認。**ツール名は正確に記載する**：利用画面／実ツール一覧で確認した機能名・アクションID、実行環境と最初の操作を必要時に明記し、「ブラウザー」「正規GUI」等の曖昧な総称で異なる接続経路を混同しない。未確認の名称・権限は推測せず未確認と記す（[作成・更新プラクティス](../docs/DEVELOPMENT_WORKFLOW_PRACTICES.md)）。非公開の実パスは個別正本のみ。日常の探索・判断・手戻りを減らす。 |
 | 修正と道具 | **日本語本文を優先正本として保持**。既存Python／`STEPS` がある場合だけ、本文差分で影響した**条件・安定ID・遷移先**の該当定義を局所修正。曖昧な意味は無断同期しない（詳細は[開発プラクティスのQ6確定手順](../docs/DEVELOPMENT_WORKFLOW_PRACTICES.md)）。**ツール選択・移植性**：既存MCP／API／CLI／Python等を先に探し、繰り返す手戻りには注意・禁止・検査の追加より、生成器・計算器・テンプレート等の作り込みを優先し、必要最小の実行ツールを作る。Manus等の専用機能は利用可能な人向けのOPTIONAL経路とし、目的・入力・出力・正本・再開は特定AIに閉じ込めない（詳細は[ツール化・実行環境の選択](../docs/DEVELOPMENT_WORKFLOW_PRACTICES.md#作成更新ai向けツール化実行環境の選択脱ロックイン必要時のみ)）。 |
 | 表示URL・実視認（HTML／Web／SVGを人に見せるときのみ） | **誰が見る？** 人間の閲覧＝描画されたページのURL、編集・PR＝GitHub `blob`／`edit`、AIの直接取得＝raw/APIとPlaybook正本。**結果は？** 選んだ表示先を実際に開き、本文・図・操作ボタン・最新差分が見えるかを `PASS／FAIL／NOT_RUN` で記録。ソース保存のみでは表示PASSにしない。GitHubの `blob` やチャットのコードブロックを完成プレビューとして提示しない。閲覧不能なら代替HTML／画像を渡し、未検証を明示。[分岐と出口の短いナビ](../docs/DEVELOPMENT_WORKFLOW_PRACTICES.md#人間向けガイドブックの改善に参加できる出口2026-11-18-本人採用) |
@@ -85,7 +86,7 @@ AI_NAV_PY_PATH=NONE
 
 | 機能 | 発動条件・入力（AIが取得済みの事実だけで一時JSONを作成） | 実行して得られるもの |
 |---|---|---|
-| **設計** `design` | 初回の改善か、既存資産の変更。必須：`goal` と `existing`（真偽）。任意：`source_ref`, `preserve`（文字列配列）, `change`, `questions`, `satisfied`, `reuse_intent` | 初回の反復／初版候補／既存改訂を区別。**保持する原文**と疑問点を削らずに返す。既存正本・保持条件欠落を警告。採用は決定しない |
+| **設計** `design` | 初回の改善か、既存資産の変更。必須：`goal` と `existing`（真偽）。任意：`source_ref`, `preserve`（文字列配列）, `change`, `questions`, `satisfied`, `reuse_intent`, `designer_note_update`（Noteへ残す具体文）、`change_kind`（`substantive`／`simple_bugfix`）、`bugfix_reason`, `behavior_unchanged` | 初回の反復／初版候補／既存改訂を区別。**保持する原文**と疑問点を削らずに返す。既存正本・保持条件欠落を警告。採用は決定しない |
 | **分解** `decompose` | 既存の設計結果から必要な時だけ。`goal`, `items`（各 `id`, `deliverable`, `acceptance`; 任意 `blocked_by`, `branches`, `estimated_tokens`）、任意の案件固有 `context_budget` | 自立した成果単位の入力チェック、依存関係の**循環／未知ID検出**、今実行できる工程と依存階層、分岐／文脈負荷の再分割候補。単純な複数工程も一人で完走できる候補として扱う（ヒントであり保証ではない） |
 | **振り返り** `retro` | 利用者が満足したとき、または実測上の反復失敗。`stage`（`first` / `revision`）, `satisfied`, `valued_results`, `failures`（`observed`, `count`, `evidence_ref`, `candidate`） | 発動条件・評価された点・実観測に紐づく改善候補を返す。根拠がない提案は `NOT_VERIFIED`、`REVIEW_UNDER_EXISTING_L1_L3` として既存の採否権限へ接続し、自動改造しない。L1/L2に新しい人間承認は課さない |
 
@@ -97,6 +98,8 @@ python3 templates/playbook_workshop.py design /tmp/adnc_work_input.json
 python3 templates/playbook_workshop.py decompose /tmp/adnc_work_input.json
 python3 templates/playbook_workshop.py retro /tmp/adnc_work_input.json
 ```
+
+**Designer’s Note更新の忘れ防止（作成・更新の最終段階のみ）**：`design`の`designer_note_plan.status`が`MISSING_NOTE_UPDATE`なら、今回残す設計理由をワークシートへ補う。`UPDATE_PLANNED_NOT_VERIFIED`は**計画だけであり、保存された証拠ではない**。実質改訂後は[check_designer_note.py](./check_designer_note.py)で変更前後のNoteの実ファイルと実際に追加した文章を検査する。例：作成担当AIが既存情報から`/tmp/note_check.json`を生成し、`python3 templates/check_designer_note.py check /tmp/note_check.json`を実行。`note_check.json`の例は`{"change_kind":"substantive","designer_note_update":"今回実際に追記した設計理由の一文","note_before":"/tmp/old_note.md","note_after":"/tmp/new_note.md"}`。**Noteが元から無い新規作成**は`new_note:true`と`note_after`で`PASS_NEW_NOTE_DECLARED`（旧Note不存在は未検証と明記）。**単純バグ修正**だけ`{"change_kind":"simple_bugfix","bugfix_reason":"元の期待動作を変えず誤記だけ修正","behavior_unchanged":true}`で`EXEMPT_DECLARED`（自己申告であり意味的な証明ではない）。旧Noteを保持しない／更新したつもりで実ファイルが同一／更新文が実ファイルに無い場合は`FAIL`、その改訂の検収完了にしない。Noteを改訂する必要がない単純作業・通常利用では呼ばない。ツールがない環境は旧版と追記内容の手動比較を代替し`NOT_RUN`を正直に残す。ツールの検査は文字列・ファイル差分であり、採用判断・実務成果の証明ではない。新しい管理台帳や定時Taskは作らない。
 
 **動作契約**：入力一時JSONを読んで標準出力にJSONを返す。**成果物やKBへは書き込まず、外部送信・課金・公開・Task作成・PRマージもしない。** AIが返却JSONをこのワークシートの該当欄と照合し、採用した判断と完成した成果だけ既存正本へ保存・読戻す。人間だけが答えられる疑問は推論で埋めない。Python不在なら**既存の日本語ワークシートを直接使う**。`--self-test` は3つの架空利用場面と依存循環検出を検査するだけで、別AIの初見実務・外部サービスE2E・品質改善の証明ではない。失敗したモードだけ `FAIL/NOT_RUN` とし、別の実務を止めない。
 
