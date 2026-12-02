@@ -1,4 +1,4 @@
-# AD&C｜秘書・PJ・定例の表示レポート制作Playbook v0.1.3
+# AD&C｜秘書・PJ・定例の表示レポート制作Playbook v0.1.4
 
 <!-- ADNC-HTML-REPORT-20261120 -->
 **適用状態**：本人正式採用（単一HTMLの人間向けVIEW/SNAPSHOTと共通オフラインPython生成ツール）。**公開されている手順・ツールの採用**と、組織内での受入・配備・利用承認は別。組織が定めた利用権限と保存先が優先。既存の秘書専用UI／PJの正本／定例の実行結果は変更しない。
@@ -20,7 +20,7 @@ EDIT_REF_UPDATE_PLAYBOOK=https://github.com/Yosio-DMZ-C/AD-C-Shared-Knowledge/bl
 - **発動条件**：「秘書の今日の報告をHTMLで」「このPJをカード化」「定例業務の週報・巡回状況をHTMLで」。専門固定出力やユーザー明示の別媒体がある場合はそちらを優先する。
 - **生成対象**：`kind=secretary`（予定・判断待ち・引継ぎ）、`kind=project`（既存PJ_ID/TASK_ID・優先度・実績）、`kind=routine`（既存ROUTINE_ID/EXECUTION_ID・対象期間・例外）。PJと定例はそれぞれの管理正本・分母を保ち、単純に混ぜない。
 
-**統一ヘッダー（2026-11-23 本人採用）**：秘書・PJ・定例のHTML/PDFは共通配色・書体・余白・ヘッダー階層を維持し、管理対象の違いを明示する。上から組織名、PJ名または業務名、報告タイトル、担当責任、管理範囲、情報取得時点（タイムゾーン付き）を表示する。個人業務も組織／業務の実際の範囲を記す。入力JSONの任意追加キーは organization、project_or_work、responsibility、scope とし、既存 title、source_checked_at を再利用する。欠落は未確認と表示し、名称・責任・範囲を推測しない。既存入力との互換性、専門別の分母・正本、単一列PDF、PDFリンク1本の出口を維持する。現行の `render_report.py` は追加4キーを表示しない。統一ヘッダーで渡す場合は、生成後の一時HTMLのヘッダーに、取得済みの値または「未確認」を上記の順で補い、表示を確認してからPDFへ変換する。重要な出力契約の変更は[重要設計変更Playbook](../../docs/DEVELOPMENT_WORKFLOW_PRACTICES.md#重要設計変更playbook2026-11-23-本人採用)に従う。
+**統一ヘッダー（2026-11-23 本人採用）**：秘書・PJ・定例のHTML/PDFは共通配色・書体・余白・ヘッダー階層を維持し、管理対象の違いを明示する。上から組織名、PJ名または業務名、報告タイトル、担当責任、管理範囲、情報取得時点（タイムゾーン付き）を表示する。個人業務も組織／業務の実際の範囲を記す。入力JSONの任意追加キーは organization、project_or_work、responsibility、scope とし、既存 title、source_checked_at を再利用する。欠落は未確認と表示し、名称・責任・範囲を推測しない。既存入力との互換性、専門別の分母・正本、単一列PDF、PDFリンク1本の出口を維持する。現行の `render_report.py` は追加4キーと既存2キーを直接描画する。生成後の手作業によるヘッダー追記は不要。旧入力は維持し、追加キー未提供は未確認と表示する。重要な出力契約の変更は[重要設計変更Playbook](../../docs/DEVELOPMENT_WORKFLOW_PRACTICES.md#重要設計変更playbook2026-11-23-本人採用)に従う。
 
 ## 1. 観測と入力
 
@@ -38,6 +38,15 @@ python render_report.py example_synthetic.json report.html
 - `render_report.py`はPython標準ライブラリのみ。**外部CDN／外部フォント／外部画像／通信API不要**で、HTML・CSSとフィルタ・全文コピー用JavaScriptを一つのファイルに生成する。外部の正本の取得、ログイン、権限付与、送信、共有、実行スケジュール、本人や職員への査定、帳票の編集は行わない。
 - 入力JSONは会社の許可された作業環境・フォルダに置く。元情報や実URLを**この公開リポジトリに書き戻さない**。HTMLは生成環境の一時作業場所に置いてよい。後述のPDF閲覧導線ではHTMLのDrive等への永続保存は要求しない。HTML自体を明示依頼された場合のみ権限内の保存先を使用。出力先のアクセス権は保存先システム側で保証する（HTML内のPRIVATE表示はアクセス制御ではない）。
 - Pythonが禁止／利用不能なら、同じデータ項目と表示条件で権限内のHTML制作を行い、未検証機能をPASSにしない。会社にPython導入やマクロ実行を強制しない。
+
+
+**秘書の日次生成・部分障害復帰（2026-12-02、共通実装）**：本体mainの[secretary_dashboard.py](https://github.com/Yosio-DMZ-C/AI-DODAI-Continuity/blob/main/skills/html-report/secretary_dashboard.py) と同ディレクトリに本Playbookの [secretary_runtime.py](secretary_runtime.py)、[render_report.py](render_report.py)、[html_to_pdf.py](html_to_pdf.py) の互換4ファイルを配置して使う。Python 3.10以降。認可済み取得機能で本文を実取得し、今回の実行環境に実ファイルとして配置、取得元・版・内容の照合後に起動する。許可された単一取得束を使う場合も同じ内容・CLI契約を維持し、非公開の設定・保存先・認証情報・実データを共有側に置かない。接続不可時は検証済み同版の添付／取得済み束、または互換性を検証済みの旧4ファイル一式へ切替。接続制限は迂回しない。
+
+```shell
+python secretary_dashboard.py input.json --out-dir out
+````
+
+入力は利用者の既存10欄ワークシート（`sections["1"]`〜`sections["10"]`、各status/evidence/owner/next_action/source_url、必要時items/due、前回取得済みのprevious_sections等）。出力はJSON・HTML・TXT・PDF・実行ログ。ReportLabが利用可能なら日本語単一列PDFを直接生成し、失敗時は既存Chromium変換を試す。HTML/PDF不調でも取得済み情報によるテキスト報告・既存業務の実行・日次保存読戻しを続ける。Pythonは入力の変換だけを担当し、アカウント取得、既存KB更新、送信、定時実行、対話UI押下、意味判断は行わない。UNKNOWN／NOT_RUN／実エラーと0件・完了を区別。利用者の個別業務・定時設定・権限・正本は非公開の既存Playbookを優先する。
 
 ## 3. 人間への標準の出口：一時PDFリンク1本（2026-11-21採用）
 
