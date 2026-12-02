@@ -1,5 +1,8 @@
 name: PR67 ontology-lite isolated verification
 on:
+  pull_request:
+    branches:
+      - main
   push:
     branches:
       - experiment/ontology-lite-authoring-reference-20261202
