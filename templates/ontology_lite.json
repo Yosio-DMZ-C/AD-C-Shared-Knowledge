@@ -67,7 +67,6 @@
       "id": "adnc:completion",
       "label": "完了_C",
       "aliases": [
-        "DONE",
         "完了"
       ],
       "meaning": "該当する正式Playbookの完了条件を満たしたとする判断。全組織共通の状態遷移を新設しない。",
@@ -78,7 +77,8 @@
         "DONE"
       ],
       "runtime_status_alias": false,
-      "verification_note": "名前に_Cがあっても完了の成立証明ではない。実行状態DONEは専門Playbook・案件KB側の既存定義を維持。"
+      "verification_note": "名前に_Cがあっても完了の成立証明ではない。実行状態DONEは専門Playbook・案件KB側の既存定義を維持。",
+      "alias_note": "完了は自然言語の検索補助であり、機械概念名はDONE_C。既存実行状態DONEとの同義・状態遷移・検収成功の宣言ではない。"
     }
   ],
   "relations": [
@@ -144,6 +144,7 @@
     "human_example": "完了_C",
     "machine_example": "DONE_C",
     "migration_rule": "明示した意味ID欄に限り旧DONEをDONE_Cへ変換候補とする。status/state/QUEUE等は保護。",
-    "scope": "本版は委任・配送業務の最小実証だけ。組織標準としての採用は未決。"
+    "scope": "本版は委任・配送業務の最小実証だけ。組織標準としての採用は未決。",
+    "alias_boundary": "aliasesは自然語の探索ヒントであり、実行状態値の別名として扱わない。DONEは既存ランタイム状態なのでadnc:completionのaliasesへは含めない。"
   }
 }
