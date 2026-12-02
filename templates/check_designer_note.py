@@ -12,6 +12,7 @@ Never writes Playbook, Note, or KB. Verifies local text difference only.
 """
 from __future__ import annotations
 import argparse
+from collections import Counter
 import hashlib
 import json
 import sys
@@ -93,6 +94,25 @@ def check(data: dict[str, Any]) -> dict[str, Any]:
         return failure("NOTE_NOT_UPDATED", before_sha256=before_hash, after_sha256=after_hash)
     if update in before_text:
         return failure("UPDATE_TEXT_ALREADY_IN_OLD_NOTE", note=str(before_path))
+    # An appended reason does not excuse deleting an earlier design decision.
+    # Compare normalized nonblank lines: reordering may be allowed, losing content
+    # needs an explicit account of what was intentionally withdrawn.
+    old_lines=Counter(line.strip() for line in before_text.splitlines() if line.strip())
+    new_lines=Counter(line.strip() for line in after_text.splitlines() if line.strip())
+    missing=list((old_lines-new_lines).elements())
+    if missing:
+        rationale=meaningful(data.get("intentional_change_reason"))
+        evidence=meaningful(data.get("decision_evidence_ref"))
+        if not rationale or not evidence:
+            return failure("PRIOR_NOTE_REASON_REMOVED_OR_REWRITTEN",
+                           missing_count=len(missing),examples=missing[:3],
+                           required=["intentional_change_reason","decision_evidence_ref"])
+        return {"status":"REVIEW_REQUIRED", "note_verified":False,
+                "before_sha256":before_hash,"after_sha256":after_hash,
+                "missing_count":len(missing), "examples":missing[:3],
+                "intentional_change_reason":rationale,
+                "decision_evidence_ref":evidence,
+                "limitation":"旧理由の削除・書換えが申告された。既存の採否権限による判断が必要で、検査器だけでPASSにしない"}
     return {"status": "PASS", "note_verified": True,
             "note_before": str(before_path), "note_after": str(after_path),
             "before_sha256": before_hash, "after_sha256": after_hash,
@@ -128,6 +148,16 @@ def self_test() -> dict[str, Any]:
         test("bugfix_changes_behavior",{"change_kind":"simple_bugfix","bugfix_reason":"意味や状態遷移の更新を実施。","behavior_unchanged":False},"FAIL")
         test("new_note",{"change_kind":"substantive","new_note":True,"note_after":str(after),"designer_note_update":new},"PASS_NEW_NOTE_DECLARED")
         test("new_note_with_baseline",{**base,"new_note":True},"FAIL")
+        # Reviewer: replacing all old reasoning while adding a new line is NOT PASS.
+        removed=root/"removed.md"
+        removed.write_text("# Designer Note\n"+new+"\n",encoding="utf-8")
+        test("deleted_reason_with_new_addition",{**base,"note_after":str(removed)},"FAIL")
+        test("deleted_reason_with_rationale_only",{**base,"note_after":str(removed),
+             "intentional_change_reason":"以前の理由を明示的に撤回した"},"FAIL")
+        test("deleted_reason_with_evidence_requires_review",{**base,"note_after":str(removed),
+             "intentional_change_reason":"以前の理由を明示的に撤回した",
+             "decision_evidence_ref":"case:approved-decision-01"},"REVIEW_REQUIRED")
+        test("prior_reason_preserved_with_addition",base,"PASS")
         test("unknown_kind",{"change_kind":"invalid"},"FAIL")
     return {"status":"PASS","cases":len(tested),"tests":tested}
 
