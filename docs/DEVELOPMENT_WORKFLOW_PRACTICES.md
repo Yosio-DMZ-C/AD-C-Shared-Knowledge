@@ -114,7 +114,7 @@ EDIT_REF_UPDATE_PLAYBOOK=https://github.com/Yosio-DMZ-C/AD-C-Shared-Knowledge/bl
 
 ### Playbook・ワークシートの作成・更新：作り込みは濃く、運用は軽く（2026-11-08 本人採用方針）
 
-**意味の取り違えを避ける参照口（Ontology-lite限定試験・2026-12-02）**：Playbookを作る／改訂する際、配送・受領・完了など**複数の手順で同じ語の意味が混ざりそうな場合だけ**、既存[作成更新ワークシート](../templates/PLAYBOOK_TEMPLATE.md#設計分解振り返りの実動補助2026-11-27本人採用の任意試用作成更新aiだけ)の`playbook_workshop.py design`を使う。該当時は同一ツールが[Ontology-lite試験モデル](../templates/ontology_lite.json)を自動参照し、`ontology_lite.status=REFERENCED`と参照定義・欠落証拠の候補を返す。**実際の戻り値を確認**すること（文中リンクがあるだけでは利用の証拠にならない）。適用外は`NOT_APPLICABLE`で追加の読込不要。参照不能・実行不能なら現行日本語正本／専門Playbookの保持・変更・疑問の整理に戻し、仕事を止めない。正式な語義・状態判定・権限を上書きせず、通常実行・軽微修正・全業務への新規必須工程にはしない。
+**意味の取り違えを避ける参照口（Ontology-lite限定試験・2026-12-02）**：Playbookを作る／改訂する際、配送・受領・完了など**複数の手順で同じ語の意味が混ざりそうな場合だけ**、既存[作成更新ワークシート](../templates/PLAYBOOK_TEMPLATE.md)の`playbook_workshop.py design`を使う。該当時は同一ツールが[Ontology-lite試験モデル](../templates/ontology_lite.json)を自動参照し、`ontology_lite.status=REFERENCED`と参照定義・欠落証拠の候補を返す。**実際の戻り値を確認**すること（文中リンクがあるだけでは利用の証拠にならない）。適用外は`NOT_APPLICABLE`で追加の読込不要。参照不能・実行不能なら現行日本語正本／専門Playbookの保持・変更・疑問の整理に戻し、仕事を止めない。正式な語義・状態判定・権限を上書きせず、通常実行・軽微修正・全業務への新規必須工程にはしない。
 
 <!-- ADNC:PLAYBOOK-ENTRY-AND-DECOMPOSITION:20261127 -->
 **作成・更新の入口（2026-11-27本人方針・既存の共通品質条件は維持）**：まず今回の目的と、同じ目的で使える既存成果物／Playbookがあるかを必要範囲だけ調べる。以下は作成者側の経路選択であり、普通の利用者に新しい審査票・大量の質問・全文読込を課さない。
