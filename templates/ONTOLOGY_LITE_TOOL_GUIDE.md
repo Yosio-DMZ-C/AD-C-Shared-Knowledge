@@ -36,7 +36,7 @@ python ontology_lite_tool.py convert ./org_kb_export --model ontology_lite.json 
 python ontology_lite_tool.py --self-test
 ```
 
-**明示的な概念ID欄に限定して変換**：`概念ID: DONE`、`concept_id: DONE`、JSONの`"concept_id":"DONE"`、CSVの`concept_id`列にある`DONE` → `DONE_C`。Markdownのフェンス内は変換しない。通常の`DONE`・文章中の「完了」・`status/state/状態/QUEUE`値は**変換しない**。`status: DONE_C`のような疑わしい行は監査で警告する。
+**明示的な概念ID欄に限定して変換**：`概念ID: DONE`、`concept_id: DONE`、JSONの`"concept_id":"DONE"`、CSVの`concept_id`列にある`DONE` → `DONE_C`。Markdownのフェンス内は変換しない。通常の`DONE`・文章中の「完了」・`status/state/状態/QUEUE`値は**変換しない**。`status: DONE_C`のような疑わしい行は監査で警告し、**変換の全処理を停止**して部分的な作業ファイルを作らない。
 
 ### 適用の実例
 
@@ -57,7 +57,7 @@ CSVを変換したファイルは`csv.writer`で再シリアライズするた�
 4. **採用分だけ**正式KBへ戻して、実取得・読戻しと下流ツールのテストで確認する。
 5. 実務の結果・次の一手を既存案件に残す。新しい台帳・定期ジョブは不要。
 
-**試験の境界**：`--self-test` は架空のKBで13ケースを確かめるのみ。組織内SharePoint/Listsへの実更新、Work60のE2E、別AIの自動発見は `NOT_RUN`。正式採用を意味しない。
+**試験の境界**：`--self-test` は架空のKBで14ケースを確かめるのみ。組織内SharePoint/Listsへの実更新、Work60のE2E、別AIの自動発見は `NOT_RUN`。正式採用を意味しない。
 
 ## 保守・修正
 
