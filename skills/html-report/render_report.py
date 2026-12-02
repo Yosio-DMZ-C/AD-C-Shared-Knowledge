@@ -11,6 +11,33 @@ import json
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from html import escape
+NAVY='#11243E'; TEAL='#078B85'; BLUE='#2683BF'; INK='#192D43'; MUTED='#53687C'; LINE='#CFE5EA'; BG='#F6FAFD'
+KEYS=('organization','project_or_work','title','responsibility','scope','source_checked_at')
+LABELS=('組織名','PJ／業務名','報告タイトル','担当責任','管理範囲','取得時点')
+def values(data):
+    return [v.strip() if isinstance(v:=data.get(k),str) and v.strip() else '未確認' for k in KEYS]
+def header(data):
+    a,b,c,d,e,f=map(escape,values(data))
+    return f'<div class="adnc-head"><div class="adnc-org">組織名：{a}</div><div class="adnc-work">PJ／業務名：{b}</div><h1>{c}</h1><div class="adnc-meta"><div>担当責任：{d}</div><div>管理範囲：{e}</div><div>取得時点：{f}</div></div></div>'
+CSS='''
+:root{--adnc-navy:#11243E;--adnc-teal:#078B85;--adnc-link:#075D7A;--adnc-bg:#F6FAFD;--adnc-line:#CFE5EA;font-family:-apple-system,BlinkMacSystemFont,"Yu Gothic","Hiragino Kaku Gothic ProN","Noto Sans CJK JP","Noto Sans JP",Meiryo,sans-serif;line-height:1.7;letter-spacing:.012em}
+body{background:#F6FAFD}header{background:linear-gradient(124deg,#11243E 0%,#174C63 63%,#078B85 145%);padding:32px 24px 34px}header a{color:white} .adnc-head,header>.eyebrow,header>p{max-width:1012px;margin-left:auto;margin-right:auto}.adnc-head{overflow-wrap:anywhere}.adnc-org{font-size:12px;font-weight:750;letter-spacing:.08em;color:#E8FAFB}.adnc-work{font-size:15px;font-weight:750;margin-top:6px;color:#E8FAFB}h1{font-size:clamp(27px,4.6vw,42px);line-height:1.24;font-weight:850;margin:12px 0 16px}.adnc-meta{font-size:12px;line-height:1.7;border-left:3px solid #83D8D0;padding-left:12px;color:#E8FAFB}.eyebrow{margin-top:12px}header>p{font-size:11px;color:#E8FAFB}main{max-width:1060px;padding:24px}.panel{border:1px solid #CFE5EA;border-radius:20px;padding:24px;box-shadow:0 9px 34px rgba(17,36,62,.055)}h2{color:#11243E;font-size:21px;line-height:1.4;margin:0 0 12px}h3{color:#11243E;font-size:15px;line-height:1.4}.item{border:1px solid #CFE5EA;border-radius:16px;padding:16px;min-width:0}.priority{background:#E6F7F3;color:#006C62}.grid{grid-template-columns:repeat(auto-fit,minmax(min(255px,100%),1fr))}a{color:#075D7A}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #2683BF;outline-offset:3px}button[aria-pressed=true]{background:#078B85;color:#fff}
+@media(max-width:440px){header{padding:24px 16px}main{padding:12px}.panel{padding:15px}.grid{grid-template-columns:1fr}}
+@media print{header{padding:12px 16px;background:#11243E!important;print-color-adjust:exact;-webkit-print-color-adjust:exact;break-inside:avoid}h1{font-size:24px}.adnc-meta{font-size:11px}main{padding:0}.grid{display:block!important}.item{break-inside:avoid;page-break-inside:avoid;margin:0 0 8px!important}.panel{padding:12px!important;border-radius:10px}.panel h2{font-size:17px}.item{padding:11px 13px}.item h3{margin:5px 0 7px}.item dl div{margin:3px 0;line-height:1.45}.item dt{display:inline;font-size:11px}.item dt::after{content:"："}.item dd{display:inline;font-size:13px}.item .source{margin-top:4px;font-size:12px}fieldset,button,textarea,label[for=handoff],label[for=report],#copy-result,#counter{display:none!important}details{break-inside:auto}}
+'''
+def pdf_header(data,font):
+    from reportlab.lib import colors
+    from reportlab.lib.styles import ParagraphStyle
+    from reportlab.platypus import Paragraph, Table, TableStyle, Spacer
+    from reportlab.lib.units import mm
+    styles=[ParagraphStyle('adnc-meta',fontName=font,fontSize=9,leading=12,textColor=colors.white,wordWrap='CJK'),ParagraphStyle('adnc-title',fontName=font,fontSize=17,leading=22,textColor=colors.white,wordWrap='CJK',spaceBefore=5,spaceAfter=5)]
+    rows=[]
+    for i,(label,v) in enumerate(zip(LABELS,values(data))):
+        rows.append([Paragraph(escape(v if i==2 else f'{label}：{v}'),styles[i==2])])
+    t=Table(rows,colWidths=['100%']);t.setStyle(TableStyle([('BACKGROUND',(0,0),(-1,-1),colors.HexColor(NAVY)),('LEFTPADDING',(0,0),(-1,-1),12),('RIGHTPADDING',(0,0),(-1,-1),12),('TOPPADDING',(0,0),(-1,-1),2),('BOTTOMPADDING',(0,0),(-1,-1),2),('LINEBELOW',(0,-1),(-1,-1),3,colors.HexColor(TEAL))]));return [t,Spacer(1,4*mm)]
+
+
 KIND_NAMES = {'secretary': '秘書', 'project': 'PJ', 'routine': '定例タスク'}
 PRIORITIES = {'P0', 'P1', 'P2', 'OTHER'}
 
@@ -132,8 +159,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere}textarea{width:100%;min-height:1
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
-<title>{h(title)}</title><style>{css}</style></head><body>
-<header><div class="eyebrow">AD&amp;C · {h(KIND_NAMES[kind])} · VIEW / SNAPSHOT</div><h1>{h(title)}</h1>
+<title>{h(title)}</title><style>{css}{CSS}</style></head><body>
+<header>{header(data)}<div class="eyebrow">AD&amp;C · {h(KIND_NAMES[kind])} · VIEW / SNAPSHOT</div>
 <p>{h(snapshot_date)} | 元記録確認：{h(checked)} | {h(visibility).upper()}</p></header>
 <main><section class="panel"><h2>今回の要点</h2><div class="summary">{h(summary)}</div>
 <p class="muted">固定時点の閲覧用です。正本の更新・定時実行・通知・承認は行いません。</p></section>
