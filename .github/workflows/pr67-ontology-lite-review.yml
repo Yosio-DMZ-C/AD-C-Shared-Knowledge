@@ -35,8 +35,8 @@ jobs:
               root=Path(tmp); src=root/'source';src.mkdir()
               good='{"nested":{"concept_id":"DONE","status":"DONE"}}'
               (src/'good.json').write_text(good)
-              (src/'valid.csv').write_text('\\r\\nconcept_id,status,notes\\r\\n"DONE","DONE","a"\\r\\n')
-              (src/'text.md').write_text('    概念ID: DONE\\n\`\`\`yaml\\n概念ID: DONE\\n\`\`\`trailing\\n概念ID: DONE\\n\`\`\`\\n概念ID: DONE\\n')
+              (src/'valid.csv').write_text('\r\nconcept_id,status,notes\r\n"DONE","DONE","a"\r\n')
+              (src/'text.md').write_text('    概念ID: DONE\n```yaml\n概念ID: DONE\n```trailing\n概念ID: DONE\n```\n概念ID: DONE\n')
               hashes={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in src.iterdir()}
               out=root/'staged'
               result=ot.run('convert',src,Path('templates/ontology_lite.json'),out)
@@ -45,8 +45,8 @@ jobs:
               assert '"DONE_C","DONE","a"' in (out/'valid.csv').read_text()
               assert (out/'text.md').read_text().count('概念ID: DONE_C')==1
               assert hashes=={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in src.iterdir()}
-              for idx,bad in enumerate(('{"st\\\\u0061tus":"DONE_C","concept_id":"DONE"}',
-                                       '{"status":"D\\\\u004fNE_C","concept_id":"DONE"}',
+              for idx,bad in enumerate(('{"st\\u0061tus":"DONE_C","concept_id":"DONE"}',
+                                       '{"status":"D\\u004fNE_C","concept_id":"DONE"}',
                                        '{"nested":[{"status":"DONE_C"}]}')):
                   (src/'bad.json').write_text(bad)
                   blocked=root/('blocked_'+str(idx))
@@ -56,8 +56,8 @@ jobs:
                   assert not blocked.exists()
                   (src/'bad.json').unlink()
               old=root/'old.md';new=root/'new.md'
-              old.write_text('以前の設計判断を保持\\n')
-              new.write_text('新しい理由だけを追記する\\n')
+              old.write_text('以前の設計判断を保持\n')
+              new.write_text('新しい理由だけを追記する\n')
               check=dn.check({'change_kind':'substantive','note_before':str(old),
                     'note_after':str(new),'designer_note_update':'新しい理由だけを追記する'})
               assert check['status']=='FAIL',check
