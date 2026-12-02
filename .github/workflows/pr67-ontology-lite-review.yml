@@ -1,0 +1,69 @@
+name: PR67 ontology-lite isolated verification
+on:
+  push:
+    branches:
+      - experiment/ontology-lite-authoring-reference-20261202
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python syntax and existing regression suites
+        run: |
+          python3 -m compileall -q templates/ontology_lite_tool.py templates/check_designer_note.py templates/playbook_workshop.py
+          python3 templates/ontology_lite_tool.py --self-test
+          python3 templates/check_designer_note.py --self-test
+          python3 templates/playbook_workshop.py --self-test
+          python3 templates/ontology_lite_tool.py check-model --model templates/ontology_lite.json
+      - name: Additional cross-tool integration and no-source-mutation
+        run: |
+          python3 - <<'PY'
+          import tempfile, json, hashlib
+          from pathlib import Path
+          import sys
+          sys.path.insert(0, str(Path('templates').resolve()))
+          import ontology_lite_tool as ot
+          import check_designer_note as dn
+          import playbook_workshop as ws
+          assert not ot.validate_model(json.loads(Path('templates/ontology_lite.json').read_text()))
+          assert ws.design({'goal':'メール送信の誤字修正','existing':True,'change':['誤字修正']})['ontology_lite']['status']=='NOT_APPLICABLE'
+          assert 'UNKNOWN_STATUS_CLAIM' in ws.design({'goal':'配送','existing':True,'status_claim':'APPROVED'})['ontology_lite']['warning']
+          with tempfile.TemporaryDirectory() as tmp:
+              root=Path(tmp); src=root/'source';src.mkdir()
+              good='{"nested":{"concept_id":"DONE","status":"DONE"}}'
+              (src/'good.json').write_text(good)
+              (src/'valid.csv').write_text('\\r\\nconcept_id,status,notes\\r\\n"DONE","DONE","a"\\r\\n')
+              (src/'text.md').write_text('    概念ID: DONE\\n\`\`\`yaml\\n概念ID: DONE\\n\`\`\`trailing\\n概念ID: DONE\\n\`\`\`\\n概念ID: DONE\\n')
+              hashes={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in src.iterdir()}
+              out=root/'staged'
+              result=ot.run('convert',src,Path('templates/ontology_lite.json'),out)
+              assert result['candidate_replacements']==3, result
+              assert json.loads((out/'good.json').read_text())=={'nested':{'concept_id':'DONE_C','status':'DONE'}}
+              assert '"DONE_C","DONE","a"' in (out/'valid.csv').read_text()
+              assert (out/'text.md').read_text().count('概念ID: DONE_C')==1
+              assert hashes=={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in src.iterdir()}
+              for idx,bad in enumerate(('{"st\\\\u0061tus":"DONE_C","concept_id":"DONE"}',
+                                       '{"status":"D\\\\u004fNE_C","concept_id":"DONE"}',
+                                       '{"nested":[{"status":"DONE_C"}]}')):
+                  (src/'bad.json').write_text(bad)
+                  blocked=root/('blocked_'+str(idx))
+                  try:ot.run('convert',src,Path('templates/ontology_lite.json'),blocked)
+                  except ValueError:pass
+                  else:raise AssertionError('bad runtime status permitted')
+                  assert not blocked.exists()
+                  (src/'bad.json').unlink()
+              old=root/'old.md';new=root/'new.md'
+              old.write_text('以前の設計判断を保持\\n')
+              new.write_text('新しい理由だけを追記する\\n')
+              check=dn.check({'change_kind':'substantive','note_before':str(old),
+                    'note_after':str(new),'designer_note_update':'新しい理由だけを追記する'})
+              assert check['status']=='FAIL',check
+          print('PR67 integration: PASS')
+          PY
+      - name: Confirm untouched checkout
+        run: |
+          git diff --exit-code
+          git status --short
