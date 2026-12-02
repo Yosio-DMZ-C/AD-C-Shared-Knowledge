@@ -73,6 +73,32 @@ def _ontology_reference_for_design(data):
     }
 
 
+def _designer_note_plan(data, route, change):
+    """Authoring-time omission hint, not proof that a Note was saved."""
+    if route == "first_result_iteration":
+        return {"status": "NOT_APPLICABLE", "reason": "単発の初回成果物でPlaybook作成未確定"}
+    if route == "revision_with_preservation" and not change:
+        return {"status": "NO_CHANGE_DECLARED", "reason": "実質改訂はまだ指定されていない"}
+    kind = text_value(data.get("change_kind")) or "substantive"
+    if kind not in ("substantive", "simple_bugfix"):
+        raise ValueError("change_kind must be substantive or simple_bugfix")
+    if kind == "simple_bugfix":
+        reason = text_value(data.get("bugfix_reason"))
+        if not reason or data.get("behavior_unchanged") is not True:
+            return {"status": "MISSING_BUGFIX_EXCEPTION_EVIDENCE",
+                    "required": ["bugfix_reason", "behavior_unchanged=true"]}
+        return {"status": "EXEMPT_DECLARED_NOT_VERIFIED",
+                "reason": reason,
+                "warning": "単なるバグ修正という自己申告。仕様・意味・判断条件変更は対象外"}
+    update = text_value(data.get("designer_note_update"))
+    if update.casefold() in ("", "なし", "更新なし", "n/a", "none", "未定") or len(update) < 8:
+        return {"status": "MISSING_NOTE_UPDATE",
+                "required": "Designer’s Noteの更新内容（今回残す設計判断と理由）"}
+    return {"status": "UPDATE_PLANNED_NOT_VERIFIED", "planned_text": update,
+            "verify_with": "python3 templates/check_designer_note.py check input.json",
+            "warning": "予定の記入だけではPASSにならない。保存済みNoteの変更前後を検査する"}
+
+
 def design(data):
     goal = text_value(data.get("goal"))
     if not goal:
@@ -102,6 +128,7 @@ def design(data):
         "keep_unchanged": preserve, "requested_changes": change,
         "unresolved_questions": questions, "warnings": warnings,
         "ontology_lite": _ontology_reference_for_design(data),
+        "designer_note_plan": _designer_note_plan(data, route, change),
         "next": ("既存内容を保持した影響・依存の分解を行う" if existing else
                  "既存KBに再利用条件と満足した点を残し、新設時検収へ進む" if route == "initial_playbook_candidate" else
                  "最小の成果物を作り、本人の反応を得る"),
@@ -233,6 +260,21 @@ def self_test():
                             "blocked_by": ["A"], "estimated_tokens": 2800, "branches": 2},
                            {"id": "C", "deliverable": "結果読戻し", "acceptance": "元正本照合",
                             "blocked_by": ["B"]}]})
+    # Designer’s Note omission gate: plan is only a hint; final file check is separate.
+    assert first["designer_note_plan"]["status"] == "MISSING_NOTE_UPDATE"
+    assert old["designer_note_plan"]["status"] == "MISSING_NOTE_UPDATE"
+    planned = design({"goal":"既存配送規則の設計変更", "existing":True,
+                      "change":["条件の意味を改訂"],
+                      "designer_note_update":"なぜ配送と受領の概念を分離するかを記録する"})
+    assert planned["designer_note_plan"]["status"] == "UPDATE_PLANNED_NOT_VERIFIED"
+    bugfix = design({"goal":"既存配信ツールの誤字修正", "existing":True,
+                     "change":["誤字だけ修正"], "change_kind":"simple_bugfix",
+                     "bugfix_reason":"入力欄の誤字だけ直して元の挙動を保持",
+                     "behavior_unchanged":True})
+    assert bugfix["designer_note_plan"]["status"] == "EXEMPT_DECLARED_NOT_VERIFIED"
+    bugfix_missing = design({"goal":"既存配信ツールの誤字修正", "existing":True,
+                             "change":["誤字だけ修正"], "change_kind":"simple_bugfix"})
+    assert bugfix_missing["designer_note_plan"]["status"] == "MISSING_BUGFIX_EXCEPTION_EVIDENCE"
     assert old["keep_unchanged"] == ["UNKNOWNを消さない", "理由不明の例外を保持"]
     assert old["unresolved_questions"] == ["例外は何のため？"]
     assert parts["execution_layers"] == [["A"], ["B"], ["C"]]
@@ -290,7 +332,7 @@ def self_test():
          "split_cautions": len(parts["split_cautions"])},
         {"case": "repeated_failure", "triggered": repeated["triggered"],
          "candidate_count": len(repeated["improvement_candidates"]), "automatic_changes": False}],
-        "negative_tests": ["nontrigger_first", "cyclic_dependency", "invalid_event_without_trigger", "simple_sequential_one_worker", "ontology_nonmatching_skip", "ontology_missing_evidence", "ontology_refs_do_not_prove_truth"]}
+        "negative_tests": ["nontrigger_first", "cyclic_dependency", "invalid_event_without_trigger", "simple_sequential_one_worker", "ontology_nonmatching_skip", "ontology_missing_evidence", "ontology_refs_do_not_prove_truth", "note_missing_warn", "note_plan_not_proof", "bugfix_exemption_requires_reason"]}
 
 
 def main(argv=None):
