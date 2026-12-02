@@ -13,7 +13,7 @@
 
 ## AI用の発見入口
 
-通常のPlaybook利用時は不要。**作成・改訂**時は、既存の[作成更新プラクティス](../docs/DEVELOPMENT_WORKFLOW_PRACTICES.md) → [作成更新ワークシート](./PLAYBOOK_TEMPLATE.md) → `playbook_workshop.py design` を使用。配送やJOBなどが関連する場合だけ、同じディレクトリの `ontology_lite.json` を参照し、`ontology_lite.status=REFERENCED` を返す。別環境からの自動発見は要実証。
+通常のPlaybook利用時は不要。**作成・改訂**時は、既存の[作成更新プラクティス](../docs/DEVELOPMENT_WORKFLOW_PRACTICES.md) → [作成更新ワークシート](./PLAYBOOK_TEMPLATE.md) → `playbook_workshop.py design` を使用。配送・JOB・DONE_C・完了_C・概念IDなどの意味定義が関連する場合だけ、同じディレクトリの `ontology_lite.json` を参照し、`ontology_lite.status=REFERENCED` を返す。別環境からの自動発見は要実証。
 
 **組織内KB側**：SharePoint List等から、権限のある担当者が必要最小限の**CSV・JSON・Markdown・TXT**だけをエクスポートして利用する。非公開データを公開GitHubや外部AIへ送らない。このツールはローカルのファイルだけを操作し、SharePoint・Drive・List等への直接更新、ログイン、ネット送信は行わない。Excel `.xlsx` やListそのものは入力対象外。CSVは列見出しに `concept_id`、`semantic_id` または `概念ID` を使用。
 
@@ -47,7 +47,7 @@ python ontology_lite_tool.py --self-test
 | `status.json` | `"status": "DONE"` | **変更なし** |
 | `fields.csv`の概念ID列 | `DONE` | `DONE_C` |
 
-CSVを変換したファイルは`csv.writer`で再シリアライズするため、引用符などの書式差分も確認する。JSONとMarkdownの変換対象は明示ID箇所だけ。UTF-8のテキストを対象にする。対象以外の形式や権限不足は「未処理」として維持し、勝手に正本へ反映しない。
+CSVは概念IDセル内の`DONE`だけを置換し、他セルの引用符・改行・旧状態値をそのまま保持する。非標準的なCSV構文は推測して変換せずエラーにする。JSONとMarkdownの変換対象は明示ID箇所だけ。UTF-8のテキストを対象にする。対象以外の形式や権限不足は「未処理」として維持し、勝手に正本へ反映しない。
 
 ### 正式KBへの反映（別工程）
 
@@ -57,7 +57,7 @@ CSVを変換したファイルは`csv.writer`で再シリアライズするた�
 4. **採用分だけ**正式KBへ戻して、実取得・読戻しと下流ツールのテストで確認する。
 5. 実務の結果・次の一手を既存案件に残す。新しい台帳・定期ジョブは不要。
 
-**試験の境界**：`--self-test` は架空のKBで14ケースを確かめるのみ。組織内SharePoint/Listsへの実更新、Work60のE2E、別AIの自動発見は `NOT_RUN`。正式採用を意味しない。
+**試験の境界**：`--self-test` は架空のKBで19ケースを確かめるのみ。組織内SharePoint/Listsへの実更新、Work60のE2E、別AIの自動発見は `NOT_RUN`。正式採用を意味しない。
 
 ## 保守・修正
 
