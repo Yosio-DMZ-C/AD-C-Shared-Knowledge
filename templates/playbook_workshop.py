@@ -42,7 +42,7 @@ def _ontology_reference_for_design(data):
 
     texts = [text_value(data.get("goal")), text_value(data.get("source_ref"))]
     for field in ("preserve", "change", "questions"):
-        texts.extend(v for v in data.get(field, []) if isinstance(v, str))
+        texts.extend(v for v in (data.get(field) or []) if isinstance(v, str))
     prompt = " ".join(texts).casefold()
     relevant = (data.get("ontology_scope") == model.get("scope_id") or
                 bool(data.get("status_claim")) or
