@@ -46,7 +46,15 @@ def load_model(path: Path)->dict[str,Any]:
 def validate_model(data:dict[str,Any])->list[str]:
     problems=[]
     concepts=data.get('concepts',[])
-    ids=[c.get('id') for c in concepts if isinstance(c,dict)]
+    if not isinstance(concepts,list):
+        return ['concepts must be a list']
+    ids=[]
+    for entry in concepts:
+        ident=entry.get('id') if isinstance(entry,dict) else None
+        if not isinstance(ident,str) or not ident.strip():
+            problems.append('invalid concept id')
+        else:
+            ids.append(ident)
     if len(set(ids))!=len(concepts): problems.append('duplicate or invalid concept ids')
     if ids.count('adnc:completion')!=1:
         problems.append('exactly one adnc:completion concept is required')
@@ -64,11 +72,20 @@ def validate_model(data:dict[str,Any])->list[str]:
                 problems.append('semantic id cannot be a runtime status alias')
             if LEGACY in c.get('aliases',[]):
                 problems.append('DONE runtime status cannot be an ontology alias')
-    for rel in data.get('relations',[]):
+    relations=data.get('relations',[])
+    if not isinstance(relations,list):
+        problems.append('relations must be a list')
+        relations=[]
+    for rel in relations:
+        if not isinstance(rel,dict):
+            problems.append('invalid relation object');continue
         if rel.get('subject') not in ids: problems.append('orphan relation source')
         obj=rel.get('object','')
-        if obj.startswith('adnc:') and obj not in ids:problems.append('orphan relation target')
-    if not data.get('stage','').startswith('EXPERIMENT'):
+        if not isinstance(obj,str):
+            problems.append('invalid relation target')
+        elif obj.startswith('adnc:') and obj not in ids:
+            problems.append('orphan relation target')
+    if not isinstance(data.get('stage'),str) or not data.get('stage','').startswith('EXPERIMENT'):
         problems.append('this pilot must remain experimental')
     return problems
 
@@ -405,6 +422,8 @@ def self_test()->dict[str,Any]:
         assert validate_model(alias_on)
         runtime_alias={**data,'concepts':[dict(data['concepts'][0],aliases=['DONE'])]}
         assert validate_model(runtime_alias)
+        assert validate_model({**data,'concepts':[{'id':[]}]})
+        assert validate_model({**data,'relations':[{'subject':'adnc:completion','object':None}]})
         assert run('check-model',kb,model)['status']=='PASS'
     return {'status':'PASS','cases':['model_validation','manual_concept_field_conversion','json_preserved_structure',
       'csv_semantic_only','legacy_runtime_status_preserved','unrelated_document_unchanged',
@@ -415,7 +434,8 @@ def self_test()->dict[str,Any]:
        'json_escaped_status_key','json_escaped_status_value','json_nested_collision',
        'json_nested_concept_id','markdown_indented_code','markdown_false_closing_fence',
        'csv_leading_blank_records','csv_padded_status_collision',
-       'model_missing_completion','model_runtime_alias_true','model_legacy_done_alias_rejected']}
+       'model_missing_completion','model_runtime_alias_true','model_legacy_done_alias_rejected',
+       'invalid_concept_type_rejected','invalid_relation_target_rejected']}
 
 
 def main(argv:list[str]|None=None)->int:
