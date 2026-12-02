@@ -36,7 +36,7 @@ python ontology_lite_tool.py convert ./org_kb_export --model ontology_lite.json 
 python ontology_lite_tool.py --self-test
 ```
 
-**明示的な概念ID欄に限定して変換**：`概念ID: DONE`、`concept_id: DONE`、JSONの`"concept_id":"DONE"`、CSVの`concept_id`列にある`DONE` → `DONE_C`。Markdownのフェンス内は変換しない。通常の`DONE`・文章中の「完了」・`status/state/状態/QUEUE`値は**変換しない**。`status: DONE_C`のような疑わしい行は監査で警告し、**変換の全処理を停止**して部分的な作業ファイルを作らない。
+**明示的な概念ID欄に限定して変換**：`概念ID: DONE`、`concept_id: DONE`、JSONの`"concept_id":"DONE"`、CSVの`concept_id`列にある`DONE` → `DONE_C`。Markdownのフェンス内は変換しない。通常の`DONE`・文章中の「完了」・`status/state/状態/QUEUE`値は**変換しない**。`status: DONE_C`のような疑わしい行は監査で警告し、**変換の全処理を停止**して部分的な作業ファイルを作らない。JSONは`st\\u0061tus`などUnicodeエスケープを解釈した**意味上のキー・値**で状態の衝突を探し、ネスト内も確認する（重複JSONキーは曖昧なので拒否）。Markdownの4空白インデント／コードフェンス内の例示は変更せず、末尾文字付きの偽閉じフェンスは終端として扱わない。CSVは冒頭空行後のヘッダーを認識し、状態値の前後空白付き`DONE_C`も衝突として扱う。
 
 ### 適用の実例
 
@@ -49,6 +49,9 @@ python ontology_lite_tool.py --self-test
 
 CSVは概念IDセル内の`DONE`だけを置換し、他セルの引用符・改行・旧状態値をそのまま保持する。非標準的なCSV構文は推測して変換せずエラーにする。JSONとMarkdownの変換対象は明示ID箇所だけ。UTF-8のテキストを対象にする。対象以外の形式や権限不足は「未処理」として維持し、勝手に正本へ反映しない。
 
+
+**Designer’s Note改訂の保護**：既存のNoteに新しい理由を追加しただけでは、古い判断が削除されていないことの証明にならない。[check_designer_note.py](./check_designer_note.py) は旧版と新版を照合し、古い理由の削除・書換えがあれば、意図的変更の理由と既存採否の参照を要求する。参照がある場合も `REVIEW_REQUIRED` とし、採用済み判断の変更を自動PASSにしない。通常業務と単純バグ修正例外は従来どおり。
+
 ### 正式KBへの反映（別工程）
 
 1. 必要なKBだけエクスポートし、監査を実行する。
@@ -57,7 +60,7 @@ CSVは概念IDセル内の`DONE`だけを置換し、他セルの引用符・改
 4. **採用分だけ**正式KBへ戻して、実取得・読戻しと下流ツールのテストで確認する。
 5. 実務の結果・次の一手を既存案件に残す。新しい台帳・定期ジョブは不要。
 
-**試験の境界**：`--self-test` は架空のKBで19ケースを確かめるのみ。組織内SharePoint/Listsへの実更新、Work60のE2E、別AIの自動発見は `NOT_RUN`。正式採用を意味しない。
+**試験の境界**：`--self-test` は架空のKBでレビュー指摘を含む30ケースを確かめる実装（新しいPRブランチ実行の確認は別途必要）。組織内SharePoint/Listsへの実更新、Work60のE2E、別AIの自動発見は `NOT_RUN`。正式採用を意味しない。
 
 ## 保守・修正
 
