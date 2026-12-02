@@ -31,29 +31,34 @@ def seq(value, field):
 def _ontology_reference_for_design(data):
     """Return a scoped semantic hint; never certify a real JOB or change its state."""
     model_ref = "templates/ontology_lite.json"
+    texts = [text_value(data.get("goal")), text_value(data.get("source_ref"))]
+    for field in ("preserve", "change", "questions"):
+        texts.extend(v for v in (data.get(field) or []) if isinstance(v, str))
+    prompt = " ".join(texts).casefold()
+    claim = text_value(data.get("status_claim"))
+    if claim and claim not in ("receipt", "complete"):
+        return {"status": "NOT_APPLICABLE", "reason": "専門固有のstatus_claimは共通モデルで検査しない",
+                "warning": "UNKNOWN_STATUS_CLAIM_NOT_CHECKED: "+claim}
+    # This gate is deliberately independent of the JSON model. No extra file
+    # load for ordinary Playbook work, email-sending typo fixes or one-off art.
+    triggers = ("work60", "配送", "委任", "done_c", "完了_c",
+                "concept_id", "semantic_id", "概念id", "job_id")
+    scoped = data.get("ontology_scope") == "adnc:work-delegation"
+    relevant = (scoped or bool(claim) or any(term in prompt for term in triggers)
+                or ("受領" in prompt and any(t in prompt for t in ("仕事", "担当", "job", "playbook"))))
+    if not relevant:
+        return {"status": "NOT_APPLICABLE", "reason": "関連する領域でないためモデルを読まない"}
     model_path = Path(__file__).with_name("ontology_lite.json")
     try:
         model = json.loads(model_path.read_text(encoding="utf-8"))
         if not isinstance(model, dict) or not isinstance(model.get("concepts"), list):
             raise ValueError("ontology_lite.json has invalid structure")
+        if model.get("scope_id") != "adnc:work-delegation":
+            raise ValueError("unexpected model scope")
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         return {"status": "MODEL_UNAVAILABLE", "model_ref": model_ref,
                 "detail": str(exc), "fallback": "既存の日本語PlaybookとDesigner’s Noteを参照"}
-
-    texts = [text_value(data.get("goal")), text_value(data.get("source_ref"))]
-    for field in ("preserve", "change", "questions"):
-        texts.extend(v for v in (data.get(field) or []) if isinstance(v, str))
-    prompt = " ".join(texts).casefold()
-    relevant = (data.get("ontology_scope") == model.get("scope_id") or
-                bool(data.get("status_claim")) or
-                any(term.casefold() in prompt for term in model.get("activation_terms", [])))
-    if not relevant:
-        return {"status": "NOT_APPLICABLE", "reason": "関連する領域でないため定義を展開しない"}
-
-    claim = text_value(data.get("status_claim"))
     checks = model.get("reference_checks", {})
-    if claim and claim not in checks:
-        raise ValueError(f"unknown ontology_lite status_claim: {claim}")
     evidence = data.get("evidence_refs") or {}
     if not isinstance(evidence, dict):
         raise ValueError("evidence_refs must be an object")
@@ -298,6 +303,34 @@ def self_test():
     assert referenced["ontology_lite"]["claim_assessment"] == "REFERENCES_PRESENT_NOT_VERIFIED"
     assert not referenced["ontology_lite"]["automatic_adoption"]
     assert design({"goal": "山歩きガイドを作成", "existing": False})["ontology_lite"]["status"] == "NOT_APPLICABLE"
+    assert design({"goal": "メール送信の誤字だけ修正", "existing": True,
+                   "change": ["typo"], "preserve": ["メールの既存動作"]})["ontology_lite"]["status"] == "NOT_APPLICABLE"
+    unknown = design({"goal": "配送ルールを改訂", "existing": True,
+                      "status_claim": "APPROVED", "change": ["調査"]})
+    assert unknown["ontology_lite"]["status"] == "NOT_APPLICABLE"
+    assert "UNKNOWN_STATUS_CLAIM" in unknown["ontology_lite"]["warning"]
+    assert design({"goal":"委任の受領を改善","existing":True,
+                   "status_claim":"receipt",
+                   "evidence_refs":{}})["ontology_lite"]["claim_assessment"] == "MISSING_REFERENCES"
+    # File truly absent in a copy of this tool: unrelated design must still skip.
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix="adnc_unrelated_") as td:
+        import shutil
+        copied=Path(td)/"workshop.py"
+        shutil.copyfile(__file__,copied)
+        import subprocess
+        input_path=Path(td)/"request.json"
+        input_path.write_text(json.dumps({"goal":"メール送信の誤字修正","existing":True,
+                   "change":["誤字"],"preserve":["既存動作"]},ensure_ascii=False),encoding="utf-8")
+        proc=subprocess.run([sys.executable,str(copied),"design",str(input_path)],
+                           capture_output=True,text=True,check=True)
+        assert json.loads(proc.stdout)["ontology_lite"]["status"] == "NOT_APPLICABLE"
+        input_path.write_text(json.dumps({"goal":"配送の改訂","existing":True,
+                   "change":["修正"]},ensure_ascii=False),encoding="utf-8")
+        proc=subprocess.run([sys.executable,str(copied),"design",str(input_path)],
+                           capture_output=True,text=True,check=True)
+        assert json.loads(proc.stdout)["ontology_lite"]["status"] == "MODEL_UNAVAILABLE"
+
     # Case 3: repeated failure triggers Retro; no autonomous fix or adoption.
     repeated = retro({"stage": "revision", "satisfied": False,
                       "valued_results": ["既存作業は完成"],
@@ -332,7 +365,7 @@ def self_test():
          "split_cautions": len(parts["split_cautions"])},
         {"case": "repeated_failure", "triggered": repeated["triggered"],
          "candidate_count": len(repeated["improvement_candidates"]), "automatic_changes": False}],
-        "negative_tests": ["nontrigger_first", "cyclic_dependency", "invalid_event_without_trigger", "simple_sequential_one_worker", "ontology_nonmatching_skip", "ontology_missing_evidence", "ontology_refs_do_not_prove_truth", "note_missing_warn", "note_plan_not_proof", "bugfix_exemption_requires_reason"]}
+        "negative_tests": ["nontrigger_first", "cyclic_dependency", "invalid_event_without_trigger", "simple_sequential_one_worker", "ontology_nonmatching_skip", "ontology_missing_evidence", "ontology_refs_do_not_prove_truth", "note_missing_warn", "note_plan_not_proof", "bugfix_exemption_requires_reason", "ontology_skip_unrelated_without_model", "ontology_unknown_claim_safe", "ontology_missing_receipt_evidence"]}
 
 
 def main(argv=None):
