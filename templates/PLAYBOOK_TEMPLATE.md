@@ -79,7 +79,9 @@ AI_NAV_PY_PATH=NONE
 
 **Ontology-lite（参照漏れ防止の最小実験・2026-12-02）**：[共通概念の機械可読な試験モデル](./ontology_lite.json)を独立の読ませる文書としては扱わず、上記ワークシートから使用する既存[playbook_workshop.py](./playbook_workshop.py)の**design**が、JOB／配送／送信／受領／委任に関する作成・改訂の時だけ**自動参照**する。結果の`ontology_lite.status`（`REFERENCED`／`NOT_APPLICABLE`／`MODEL_UNAVAILABLE`）と`model_ref`を返すので、実際に呼ばれたか確認できる。未参照でも別の仕事は止めず、取得不能なら日本語の現行専門Playbookへ戻る。関連しない業務では定義を展開せず、通常利用者に毎回の確認・オントロジー全文読込を課さない。これは**全社標準としての語義採用や自動判定ではなく、意味の混同を発見する実験**である。正式な状態遷移・権限・合否は現行専門Playbookと実証が優先。任意の`status_claim`（`receipt`／`complete`）と`evidence_refs`を入れた場合、根拠の参照先欠落のみ知らせる（存在・内容・妥当性の証明ではない）。例：`{"goal":"配送手順の改訂","existing":true,"source_ref":"現行原本","preserve":["受領は別に確認"],"status_claim":"complete","evidence_refs":{"dispatch_ref":"送信記録"}}` なら`MISSING_REFERENCES`と必要な結果／検収参照名を返す。これが**参照 → 誤認の発見 → 対象Playbookで検証**という実際の使用接点となる。
 
-**使う時だけ呼ぶ1ファイル3機能**：[playbook_workshop.py](./playbook_workshop.py)（Python 3.10+・標準ライブラリのみ）。この作成・更新ワークシートの「変更したい結果」「保持する部分・疑問点」「修正と道具」「実用性検収」を**AIが既存原本の事実で埋めるとき**の補助であり、別のPlaybook・審査票・正本・管理台帳ではない。**本人の初回制作・通常の専門業務には必須でない。** `AI_NAV_PY_PATH` を置換せず、既存の `runner.py`／日本語本文保護にも介入しない。
+**使う時だけ呼ぶ1ファイル3機能**：**共通概念の命名・移行ツール（Ontology-lite試験）**：人間向けの`完了_C`、機械向け概念IDの`DONE_C`は**定義を持つ用語**を示すだけで、ランタイム状態`DONE`の別名や検収成功の証明ではない。既存の実行状態は改名しない。Playbook作成・更新時に当該概念が関連するなら、既存の[ontology_lite_tool.py](./ontology_lite_tool.py)で対象ファイル／権限内の組織KBエクスポートを`audit`→`plan`し、必要な場合だけ**別フォルダーへ`convert`**する。変更候補・衝突と旧状態値の維持を確認したうえで、採否権限に従って正本へ局所反映する。通常の実行や他分野には追加義務を課さず、ツール不在なら日本語の従来方法へ戻す。[取得・実行・制限](./ONTOLOGY_LITE_TOOL_GUIDE.md)。
+
+[playbook_workshop.py](./playbook_workshop.py)（Python 3.10+・標準ライブラリのみ）。この作成・更新ワークシートの「変更したい結果」「保持する部分・疑問点」「修正と道具」「実用性検収」を**AIが既存原本の事実で埋めるとき**の補助であり、別のPlaybook・審査票・正本・管理台帳ではない。**本人の初回制作・通常の専門業務には必須でない。** `AI_NAV_PY_PATH` を置換せず、既存の `runner.py`／日本語本文保護にも介入しない。
 
 | 機能 | 発動条件・入力（AIが取得済みの事実だけで一時JSONを作成） | 実行して得られるもの |
 |---|---|---|
