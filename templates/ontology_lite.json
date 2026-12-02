@@ -5,16 +5,14 @@
   "purpose": "Playbook作成・改訂時に『送信・受領・実務結果・検収・完了』を同じ意味と誤認しないための参照補助。現行専門Playbookの語義や判定を上書きしない。",
   "activation_terms": [
     "Work60",
-    "JOB",
     "配送",
-    "送信",
-    "受領",
     "委任",
     "DONE_C",
     "完了_C",
     "concept_id",
     "semantic_id",
-    "概念ID"
+    "概念ID",
+    "JOB_ID"
   ],
   "concepts": [
     {
@@ -146,5 +144,6 @@
     "migration_rule": "明示した意味ID欄に限り旧DONEをDONE_Cへ変換候補とする。status/state/QUEUE等は保護。",
     "scope": "本版は委任・配送業務の最小実証だけ。組織標準としての採用は未決。",
     "alias_boundary": "aliasesは自然語の探索ヒントであり、実行状態値の別名として扱わない。DONEは既存ランタイム状態なのでadnc:completionのaliasesへは含めない。"
-  }
+  },
+  "activation_note": "作成・更新ワークシートは、モデル取得前に対象領域を判定する。通常メールの「送信」や一般的なJOB・受領だけでは発火せず、受領は仕事/担当/Playbookとの文脈で判定。JSONのactivation_termsは補助一覧で、実コードの発火条件を上書きしない。"
 }
