@@ -141,3 +141,9 @@ When a human changes the natural-language part: (1) compare it against a verifie
 
 **限界・既存優先**：実装[check_designer_note.py](./check_designer_note.py)はローカルの旧新版と追記箇所の文字列・ハッシュを検査する。文章の良否・採否・意味の同等性や実組織KBへの反映は自動証明できない。Noteが見つからない場合は対象近傍／既存案件記録へ残す運用を優先し、普段のPlaybook使用者に実行義務を課さない。試験変更はPR #67の隔離枝のみで、main未反映・全社規則化未決。
 
+
+### DESIGNER’S NOTE追補｜2026-12-04／限定採用
+
+**2026-12-04 本人限定採用（PR #67）**：Playbook群に共通意味モデルを内包する設計思想と、作者の新設・実質改訂時のDesigner’s Note更新機構を採用。Ontology-liteの自動参照は委任・配送に関する意味の設計時だけ限定採用する。通常利用は追加読込・検査・承認なし。既存DONE/SENT/READY/UNKNOWN等、専門側の完了条件・権限・正本を維持。`_C`全社規約化・本番KB変換は未採用、audit/plan/convertは権限内の隔離試用のみ。Noteの旧理由の削除・変更は理由と既存採否参照があってもREVIEW_REQUIREDとし、自動採用しない。ツールが使えなければ旧新の手動比較で進め、独立した実務を止めない。別AI初見検証は継続し、未実測を成功としない。
+
+判断ID=ONTOLOGY-LITE-PR67-ADOPT-20261204。目的：概念の横方向の整合と設計理由の時間方向の継承。現状維持（試験枝のみ）と比較し、実コード独立検収で改善12件が解消、追加24/24適合したため、全社展開を待たず限定採用する。根拠：[実コード検収](https://github.com/Yosio-DMZ-C/AD-C-Shared-Knowledge/pull/67#issuecomment-7362474444)。既存設計原文を保存し、この追補が現在の採否を示す。初見到達・実組織KB・負担削減は未実証。到達不足や通常業務への負荷が観測された場合は導線だけ局所改善し、必要なら当該機能を無効化またはGit履歴から復帰する。
