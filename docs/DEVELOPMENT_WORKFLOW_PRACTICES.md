@@ -114,6 +114,16 @@ EDIT_REF_UPDATE_PLAYBOOK=https://github.com/Yosio-DMZ-C/AD-C-Shared-Knowledge/bl
 
 ### Playbook・ワークシートの作成・更新：作り込みは濃く、運用は軽く（2026-11-08 本人採用方針）
 
+**2026-12-04 本人限定採用（PR #67）**：Playbook群に共通意味モデルを内包する設計思想と、作者の新設・実質改訂時のDesigner’s Note更新機構を採用。Ontology-liteの自動参照は委任・配送に関する意味の設計時だけ限定採用する。通常利用は追加読込・検査・承認なし。既存DONE/SENT/READY/UNKNOWN等、専門側の完了条件・権限・正本を維持。`_C`全社規約化・本番KB変換は未採用、audit/plan/convertは権限内の隔離試用のみ。Noteの旧理由の削除・変更は理由と既存採否参照があってもREVIEW_REQUIREDとし、自動採用しない。ツールが使えなければ旧新の手動比較で進め、独立した実務を止めない。別AI初見検証は継続し、未実測を成功としない。 [採否・設計理由](../templates/DESIGNER_NOTE.md)。以下の試験記述は適用範囲・技術的制限を示す。
+
+**Designer’s Noteの更新漏れ防止（Playbook作成・改訂者だけ）**：既存[作成・更新ワークシート](../templates/PLAYBOOK_TEMPLATE.md)の「Designer’s Noteの更新内容」欄で、単純バグ修正を除く新設・実質改訂の設計理由を先に短く言語化し、完成時には**実際に変更前後のNoteを比較**する。[check_designer_note.py](../templates/check_designer_note.py)で追記文章の新規出現を確認できないならその改訂の検収PASSにはしない。`design`で更新予定が書かれただけでは未検証。既存Noteを紐付けられない場合は対象近傍のNoteまたは既存案件KBへ記録し、必要なら権限内の一時エクスポートで比較する。**例外は元の意味・仕様・挙動を変えない単純なバグ修正のみ**で、修正対象と変更なしの根拠を明示する。例外申告だけでは仕様変更の不存在を自動証明しない。通常利用・軽微な独立作業に毎回の新規承認や確認を課さず、既存の採否・安全条件を維持。
+
+**共通概念・関係を改訂するときのDesigner’s Note継承**：専門Playbookの実質変更のうち、組織横断の用語定義・同義語・関係・`_C`識別子を変える場合、既存の局所Designer’s Noteまたは既存案件記録に旧→新・理由・保持・影響先・採用状態・実測を残す。通常実行や単純誤字修正へ新しい審査を増やさず、作者向け[作成更新ワークシート](../templates/PLAYBOOK_TEMPLATE.md)の既存欄を使う。
+
+**概念名と実行状態を分離する局所実証（2026-12-02、PR #67）**：`完了_C`／`DONE_C`は機械定義のある概念名であり、実行状態`DONE`の改名・完了保証ではない。Playbook作者は、共有用語を導入・変更するときにだけ[既存テンプレートのOntology-lite補助](../templates/PLAYBOOK_TEMPLATE.md)へ。`ontology_lite_tool.py`の監査と変換計画を使い、組織KB側は正本を直接変更せず、許可されたCSV/JSON/Markdown/TXTの一時エクスポートで候補を調べる。専門・組織固有の意味、Designer’s Note、既存状態遷移は保持し、コード・KBの全件置換や追加台帳はしない。
+
+**意味の取り違えを避ける参照口（Ontology-lite限定試験・2026-12-02）**：Playbookを作る／改訂する際、配送・受領・完了など**複数の手順で同じ語の意味が混ざりそうな場合、または`DONE_C`・`完了_C`・`概念ID`を作成・改訂するときだけ**、既存[作成更新ワークシート](../templates/PLAYBOOK_TEMPLATE.md)の`playbook_workshop.py design`を使う。該当時は同一ツールが[Ontology-lite試験モデル](../templates/ontology_lite.json)を自動参照し、`ontology_lite.status=REFERENCED`と参照定義・欠落証拠の候補を返す。**実際の戻り値を確認**すること（文中リンクがあるだけでは利用の証拠にならない）。適用外は`NOT_APPLICABLE`で追加の読込不要。参照不能・実行不能なら現行日本語正本／専門Playbookの保持・変更・疑問の整理に戻し、仕事を止めない。正式な語義・状態判定・権限を上書きせず、通常実行・軽微修正・全業務への新規必須工程にはしない。
+
 <!-- ADNC:PLAYBOOK-ENTRY-AND-DECOMPOSITION:20261127 -->
 **作成・更新の入口（2026-11-27本人方針・既存の共通品質条件は維持）**：まず今回の目的と、同じ目的で使える既存成果物／Playbookがあるかを必要範囲だけ調べる。以下は作成者側の経路選択であり、普通の利用者に新しい審査票・大量の質問・全文読込を課さない。
 

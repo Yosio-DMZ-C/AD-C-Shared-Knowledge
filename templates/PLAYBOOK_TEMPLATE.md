@@ -58,14 +58,17 @@ AI_NAV_PY_PATH=NONE
 
 **本格設計の入口（2026-11-28）**：[設計・要件定義インタビュー](../skills/design-interview/SKILL.md)を最初に取得し、What・Why・Keep・Rule・Doneを既存情報で埋め、重要な人間固有の疑問だけ一問ずつ聞く。AIが調査できることは自分で解決し、既知で十分なら質問0件で実行。回答は下の「変更したい結果」「保持する部分・疑問点」「実用性検収」と既存Noteへ入れ、別の質問票は作らない。通常依頼や軽微改訂には一律適用しない。
 
+**着手前の先頭確認（作成・更新担当だけ）**：対象の既存Designer’s Noteを読み、**下の「Designer’s Noteの更新内容（必須）」欄を最初に仮記入**する。作業終了時には実際のNoteへの保存・読戻しを確認する。例外は意味・仕様・挙動を変えない単純バグ修正で、理由を明示した場合のみ。通常のPlaybook利用者には要求しない。
+
 **自然文の入口**：「このPlaybookを作って／直して」。本節は新規審査票ではなく、既存[作成・更新プラクティス](../docs/DEVELOPMENT_WORKFLOW_PRACTICES.md)の実務用入力欄。完成Playbookを利用するだけなら読まず、固定出力・専門制作プロンプトへ混入させない。
 
 | 欄 | 対象の実務で必要なものを埋める（実用性検収は実質改訂時必須） |
 |---|---|
 | 対象・入口 | 既存ID／現行URL・版／自然文の発動条件（既存対象なら新規ID不要） |
+| 局所の理由 | **対象Playbookと同一フォルダの `DESIGNER_NOTE.md` 等**を改訂・障害時に取得。実行本文には採用理由・禁止事項・設計上の重要点を短く見える形で保持。Python末尾コメントとリーダー全体Noteは必要時のみ |
+| **Designer’s Noteの更新内容（必須：Playbook新設・実質改訂／着手前に記入）** | **仕事を始める前に**今回Noteへ残す**設計上の判断・理由・維持条件・影響先**を仮記入し、作業中に判明した内容で補正する。既存Noteを変更前に確認し、変更後は実際のNoteに追記・保存・読戻しする。**更新内容の空欄・「更新なし」・確認だけで完了扱いしない。** 例外は**元の仕様・意味・挙動を維持する単純バグ修正**のみ（理由と「変更なし」を明示）。既存のNoteがなければ当該Playbook近傍のNoteまたは既存案件KBを利用し、別の台帳を増やさない。変更前後のNote内容は[実行用チェッカー](./check_designer_note.py)で比較できる（組織KBでは権限内の一時エクスポートを利用）。 |
 | 変更したい結果 | 人間の希望・経験・違和感・成功条件・対象外・元の問題。AIが仮記入し、必要な疑問だけ人間に返す |
 | 保持する部分・疑問点 | 採用済み固定文面・素材・安全条件・本人判断・既存の成功箇所。意図不明は原文と機能を保持。削除候補は明白な意味重複／実測で不要／意図不明に区別。残る疑問は原文箇所・利用場面・不明点と根拠・影響・人間への質問をまとめ、回答・採否理由を既存Note／案件へ。独立した改善は継続 |
-| 局所の理由 | **対象Playbookと同一フォルダの `DESIGNER_NOTE.md` 等**を改訂・障害時に取得。実行本文には採用理由・禁止事項・設計上の重要点を短く見える形で保持。Python末尾コメントとリーダー全体Noteは必要時のみ |
 | 情報取得・事前準備（新設・実質改訂時必須） | 必要情報ごとに実取得したフォルダパス＋ファイル名／安定ID／直接URL、取得操作を実行本文の使用箇所へ記載。変動情報は接続先・検索条件・対象範囲・現行判定、未発見は実証済み探索入口と代替。使える素材・テンプレート・入力例・既定値・ツールを前もって用意し、ツールの実体パス・起動方法・入出力・必要環境・代替を確認。**ツール名は正確に記載する**：利用画面／実ツール一覧で確認した機能名・アクションID、実行環境と最初の操作を必要時に明記し、「ブラウザー」「正規GUI」等の曖昧な総称で異なる接続経路を混同しない。未確認の名称・権限は推測せず未確認と記す（[作成・更新プラクティス](../docs/DEVELOPMENT_WORKFLOW_PRACTICES.md)）。非公開の実パスは個別正本のみ。日常の探索・判断・手戻りを減らす。 |
 | 修正と道具 | **日本語本文を優先正本として保持**。既存Python／`STEPS` がある場合だけ、本文差分で影響した**条件・安定ID・遷移先**の該当定義を局所修正。曖昧な意味は無断同期しない（詳細は[開発プラクティスのQ6確定手順](../docs/DEVELOPMENT_WORKFLOW_PRACTICES.md)）。**ツール選択・移植性**：既存MCP／API／CLI／Python等を先に探し、繰り返す手戻りには注意・禁止・検査の追加より、生成器・計算器・テンプレート等の作り込みを優先し、必要最小の実行ツールを作る。Manus等の専用機能は利用可能な人向けのOPTIONAL経路とし、目的・入力・出力・正本・再開は特定AIに閉じ込めない（詳細は[ツール化・実行環境の選択](../docs/DEVELOPMENT_WORKFLOW_PRACTICES.md#作成更新ai向けツール化実行環境の選択脱ロックイン必要時のみ)）。 |
 | 表示URL・実視認（HTML／Web／SVGを人に見せるときのみ） | **誰が見る？** 人間の閲覧＝描画されたページのURL、編集・PR＝GitHub `blob`／`edit`、AIの直接取得＝raw/APIとPlaybook正本。**結果は？** 選んだ表示先を実際に開き、本文・図・操作ボタン・最新差分が見えるかを `PASS／FAIL／NOT_RUN` で記録。ソース保存のみでは表示PASSにしない。GitHubの `blob` やチャットのコードブロックを完成プレビューとして提示しない。閲覧不能なら代替HTML／画像を渡し、未検証を明示。[分岐と出口の短いナビ](../docs/DEVELOPMENT_WORKFLOW_PRACTICES.md#人間向けガイドブックの改善に参加できる出口2026-11-18-本人採用) |
@@ -77,11 +80,15 @@ AI_NAV_PY_PATH=NONE
 
 ### 設計・分解・振り返りの実動補助（2026-11-27・本人採用の任意試用／作成更新AIだけ）
 
+**Ontology-lite（委任・配送の作成改訂時のみ限定採用・2026-12-04）**：[共通概念の機械可読な試験モデル](./ontology_lite.json)を独立の読ませる文書としては扱わず、上記ワークシートから使用する既存[playbook_workshop.py](./playbook_workshop.py)の**design**が、JOB／配送／送信／受領／委任に関する作成・改訂の時だけ**自動参照**する。結果の`ontology_lite.status`（`REFERENCED`／`NOT_APPLICABLE`／`MODEL_UNAVAILABLE`）と`model_ref`を返すので、実際に呼ばれたか確認できる。未参照でも別の仕事は止めず、取得不能なら日本語の現行専門Playbookへ戻る。関連しない業務では定義を展開せず、通常利用者に毎回の確認・オントロジー全文読込を課さない。これは**全社標準としての語義採用や自動判定ではなく、意味の混同を発見する限定機能**である。正式な状態遷移・権限・合否は現行専門Playbookと実証が優先。任意の`status_claim`（`receipt`／`complete`）と`evidence_refs`を入れた場合、根拠の参照先欠落のみ知らせる（存在・内容・妥当性の証明ではない）。例：`{"goal":"配送手順の改訂","existing":true,"source_ref":"現行原本","preserve":["受領は別に確認"],"status_claim":"complete","evidence_refs":{"dispatch_ref":"送信記録"}}` なら`MISSING_REFERENCES`と必要な結果／検収参照名を返す。これが**参照 → 誤認の発見 → 対象Playbookで検証**という実際の使用接点となる。
+
+**共通概念の命名・移行ツール（隔離試用のみ・本番変換未採用）**：人間向けの`完了_C`、機械向け概念IDの`DONE_C`は**定義を持つ用語**を示すだけで、ランタイム状態`DONE`の別名や検収成功の証明ではない。既存の実行状態は改名しない。Playbook作成・更新時に当該概念が関連するなら、既存の[ontology_lite_tool.py](./ontology_lite_tool.py)で対象ファイル／権限内の組織KBエクスポートを`audit`→`plan`し、必要な場合だけ**別フォルダーへ`convert`**する。変更候補・衝突と旧状態値の維持を確認したうえで、採否権限に従って正本へ局所反映する。通常の実行や他分野には追加義務を課さず、ツール不在なら日本語の従来方法へ戻す。[取得・実行・制限](./ONTOLOGY_LITE_TOOL_GUIDE.md)。
+
 **使う時だけ呼ぶ1ファイル3機能**：[playbook_workshop.py](./playbook_workshop.py)（Python 3.10+・標準ライブラリのみ）。この作成・更新ワークシートの「変更したい結果」「保持する部分・疑問点」「修正と道具」「実用性検収」を**AIが既存原本の事実で埋めるとき**の補助であり、別のPlaybook・審査票・正本・管理台帳ではない。**本人の初回制作・通常の専門業務には必須でない。** `AI_NAV_PY_PATH` を置換せず、既存の `runner.py`／日本語本文保護にも介入しない。
 
 | 機能 | 発動条件・入力（AIが取得済みの事実だけで一時JSONを作成） | 実行して得られるもの |
 |---|---|---|
-| **設計** `design` | 初回の改善か、既存資産の変更。必須：`goal` と `existing`（真偽）。任意：`source_ref`, `preserve`（文字列配列）, `change`, `questions`, `satisfied`, `reuse_intent` | 初回の反復／初版候補／既存改訂を区別。**保持する原文**と疑問点を削らずに返す。既存正本・保持条件欠落を警告。採用は決定しない |
+| **設計** `design` | 初回の改善か、既存資産の変更。必須：`goal` と `existing`（真偽）。任意：`source_ref`, `preserve`（文字列配列）, `change`, `questions`, `satisfied`, `reuse_intent`, `designer_note_update`（Noteへ残す具体文）、`change_kind`（`substantive`／`simple_bugfix`）、`bugfix_reason`, `behavior_unchanged` | 初回の反復／初版候補／既存改訂を区別。**保持する原文**と疑問点を削らずに返す。既存正本・保持条件欠落を警告。採用は決定しない |
 | **分解** `decompose` | 既存の設計結果から必要な時だけ。`goal`, `items`（各 `id`, `deliverable`, `acceptance`; 任意 `blocked_by`, `branches`, `estimated_tokens`）、任意の案件固有 `context_budget` | 自立した成果単位の入力チェック、依存関係の**循環／未知ID検出**、今実行できる工程と依存階層、分岐／文脈負荷の再分割候補。単純な複数工程も一人で完走できる候補として扱う（ヒントであり保証ではない） |
 | **振り返り** `retro` | 利用者が満足したとき、または実測上の反復失敗。`stage`（`first` / `revision`）, `satisfied`, `valued_results`, `failures`（`observed`, `count`, `evidence_ref`, `candidate`） | 発動条件・評価された点・実観測に紐づく改善候補を返す。根拠がない提案は `NOT_VERIFIED`、`REVIEW_UNDER_EXISTING_L1_L3` として既存の採否権限へ接続し、自動改造しない。L1/L2に新しい人間承認は課さない |
 
@@ -94,11 +101,15 @@ python3 templates/playbook_workshop.py decompose /tmp/adnc_work_input.json
 python3 templates/playbook_workshop.py retro /tmp/adnc_work_input.json
 ```
 
+**Designer’s Note更新の忘れ防止（作成・更新の最終段階のみ）**：`design`の`designer_note_plan.status`が`MISSING_NOTE_UPDATE`なら、今回残す設計理由をワークシートへ補う。`UPDATE_PLANNED_NOT_VERIFIED`は**計画だけであり、保存された証拠ではない**。実質改訂後は[check_designer_note.py](./check_designer_note.py)で変更前後のNoteの実ファイルと実際に追加した文章を検査する。例：作成担当AIが既存情報から`/tmp/note_check.json`を生成し、`python3 templates/check_designer_note.py check /tmp/note_check.json`を実行。`note_check.json`の例は`{"change_kind":"substantive","designer_note_update":"今回実際に追記した設計理由の一文","note_before":"/tmp/old_note.md","note_after":"/tmp/new_note.md"}`。**Noteが元から無い新規作成**は`new_note:true`と`note_after`で`PASS_NEW_NOTE_DECLARED`（旧Note不存在は未検証と明記）。**単純バグ修正**だけ`{"change_kind":"simple_bugfix","bugfix_reason":"元の期待動作を変えず誤記だけ修正","behavior_unchanged":true}`で`EXEMPT_DECLARED`（自己申告であり意味的な証明ではない）。旧Noteを保持しない／更新したつもりで実ファイルが同一／更新文が実ファイルに無い場合は`FAIL`、その改訂の検収完了にしない。旧理由の削除・書換えは理由と既存採否参照があっても`REVIEW_REQUIRED`であり、自動PASSにしない。Noteを改訂する必要がない単純作業・通常利用では呼ばない。ツールがない環境は旧版と追記内容の手動比較を代替し`NOT_RUN`を正直に残す。ツールの検査は文字列・ファイル差分であり、採用判断・実務成果の証明ではない。新しい管理台帳や定時Taskは作らない。
+
 **動作契約**：入力一時JSONを読んで標準出力にJSONを返す。**成果物やKBへは書き込まず、外部送信・課金・公開・Task作成・PRマージもしない。** AIが返却JSONをこのワークシートの該当欄と照合し、採用した判断と完成した成果だけ既存正本へ保存・読戻す。人間だけが答えられる疑問は推論で埋めない。Python不在なら**既存の日本語ワークシートを直接使う**。`--self-test` は3つの架空利用場面と依存循環検出を検査するだけで、別AIの初見実務・外部サービスE2E・品質改善の証明ではない。失敗したモードだけ `FAIL/NOT_RUN` とし、別の実務を止めない。
 
 **URL選択の実例（HTML成果物のときだけ）**：閲覧用は正式Webページがあればそれを優先。GitHub Pagesの例は[AD&C 3Dプリント設定ガイド](https://yosio-dmz-c.github.io/AD-C-Shared-Knowledge/guides/3d-print/bambu-studio-print-guide.html)（2026-11-18 Pagesデプロイ成功、独立ブラウザ表示は別確認）。GitHubしかない場合は表示用 `raw.githack.com/<owner>/<repo>/main/<file>.html`（反映に遅延）または版固定 `rawcdn.githack.com/<owner>/<repo>/<commitSHA>/<file>.html`（後日の更新は反映しない）を選択。ソース確認用は `github.com/.../blob/...`、AI読み込み用は `raw.githubusercontent.com/...` を使い、**表示URL・ソースURLを取り違えない**。外部プレビューは非公式であることを短く明記し、読者が実際に見えない場合はHTMLファイル／描画画像を代替する。
 
 **使い方**：①現行本文と局所Noteを取得 → ②変更・維持の意図と疑問点を整理し、未解決の原文・機能は保持して本文に反映 → ③Python領域がある場合だけ依存定義を整合（人間本文は上書きしない） → ④対象限定で検証し同じ正本へ保存・読戻し。既存 `runner.py` は単一ワークシートのAUTO領域限定であり、自由な自然言語→Python自動変換ではない。必要な新承認と実権限は別途守る。記入欄の空欄や全件検査を通常作業の停止理由にしない。
+
+**概念・関係の実質変更時だけの継承（Ontology-lite）**：共通用語の定義・意味・関係・機械識別子を変更／統合／廃止する場合は、既存の対象Designer’s Noteまたは既存案件KBへ、旧→新、理由・維持する意味、影響するPlaybook／KB／ツール、採用状態と検証結果を短く残す。既存正本・専門側の例外を保持し、`DONE_C`を旧実行状態`DONE`へ無断適用しない。軽微修正・通常実行へ追加義務を課さない。[このテンプレートの設計理由](./DESIGNER_NOTE.md)。
 
 **Q7｜Designer’s Noteの外出し固定**：実行Playbookには設計上の重要点・採用理由・変更禁止事項の短い日本語と同一フォルダの `DESIGNER_NOTE.md` 等への相対リンクを置き、**詳細な原文は外部Noteに保全**する。既存の近傍ノートがあればそれを再利用し、存在しない場合は**新規作成・実質改訂する対象だけ**必要に応じて作成する。改訂・障害時には該当Noteを実取得し、通常利用時は読まない。Pythonの局所設計コメント（存在する場合）はコード末尾に短く保持してよいが人間Note全文を重複複製しない。従来のHTMLコメント内Noteは移行した対象だけ原文一致・リンクを検収し、他Playbookを一斉書換えしない。
 

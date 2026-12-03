@@ -2,6 +2,7 @@
 """AD&C Playbook creation/update worksheet helper (experimental, read-only).
 
 Usage: python3 templates/playbook_workshop.py {design|decompose|retro} input.json
+       design auto-reads ontology_lite.json only for matching delegated-work concepts
        python3 templates/playbook_workshop.py --self-test
 
 AI/human supplies actual facts. This tool checks structure and preserves claims;
@@ -25,6 +26,82 @@ def seq(value, field):
     if not isinstance(value, list):
         raise ValueError(f"{field} must be a list")
     return value
+
+
+def _ontology_reference_for_design(data):
+    """Return a scoped semantic hint; never certify a real JOB or change its state."""
+    model_ref = "templates/ontology_lite.json"
+    texts = [text_value(data.get("goal")), text_value(data.get("source_ref"))]
+    for field in ("preserve", "change", "questions"):
+        texts.extend(v for v in (data.get(field) or []) if isinstance(v, str))
+    prompt = " ".join(texts).casefold()
+    claim = text_value(data.get("status_claim"))
+    if claim and claim not in ("receipt", "complete"):
+        return {"status": "NOT_APPLICABLE", "reason": "専門固有のstatus_claimは共通モデルで検査しない",
+                "warning": "UNKNOWN_STATUS_CLAIM_NOT_CHECKED: "+claim}
+    # This gate is deliberately independent of the JSON model. No extra file
+    # load for ordinary Playbook work, email-sending typo fixes or one-off art.
+    triggers = ("work60", "配送", "委任", "done_c", "完了_c",
+                "concept_id", "semantic_id", "概念id", "job_id")
+    scoped = data.get("ontology_scope") == "adnc:work-delegation"
+    relevant = (scoped or bool(claim) or any(term in prompt for term in triggers)
+                or ("受領" in prompt and any(t in prompt for t in ("仕事", "担当", "job", "playbook"))))
+    if not relevant:
+        return {"status": "NOT_APPLICABLE", "reason": "関連する領域でないためモデルを読まない"}
+    model_path = Path(__file__).with_name("ontology_lite.json")
+    try:
+        model = json.loads(model_path.read_text(encoding="utf-8"))
+        if not isinstance(model, dict) or not isinstance(model.get("concepts"), list):
+            raise ValueError("ontology_lite.json has invalid structure")
+        if model.get("scope_id") != "adnc:work-delegation":
+            raise ValueError("unexpected model scope")
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        return {"status": "MODEL_UNAVAILABLE", "model_ref": model_ref,
+                "detail": str(exc), "fallback": "既存の日本語PlaybookとDesigner’s Noteを参照"}
+    checks = model.get("reference_checks", {})
+    evidence = data.get("evidence_refs") or {}
+    if not isinstance(evidence, dict):
+        raise ValueError("evidence_refs must be an object")
+    required = checks.get(claim, {}).get("required_refs", []) if claim else []
+    missing = [key for key in required if not text_value(evidence.get(key))]
+    assessment = ("NOT_CHECKED" if not claim else
+                  "MISSING_REFERENCES" if missing else
+                  "REFERENCES_PRESENT_NOT_VERIFIED")
+    return {
+        "status": "REFERENCED", "scope": model["scope_id"], "model_ref": model_ref,
+        "definitions": [{"id": c["id"], "label": c["label"], "meaning": c["meaning"]}
+                        for c in model["concepts"]],
+        "relations": model.get("relations", []),
+        "claim_assessment": assessment, "missing_references": missing,
+        "warning": "参照の有無は実在や内容の検収ではない。正式な専門Playbookの判断・権限が優先",
+        "automatic_adoption": False,
+    }
+
+
+def _designer_note_plan(data, route, change):
+    """Authoring-time omission hint, not proof that a Note was saved."""
+    if route == "first_result_iteration":
+        return {"status": "NOT_APPLICABLE", "reason": "単発の初回成果物でPlaybook作成未確定"}
+    if route == "revision_with_preservation" and not change:
+        return {"status": "NO_CHANGE_DECLARED", "reason": "実質改訂はまだ指定されていない"}
+    kind = text_value(data.get("change_kind")) or "substantive"
+    if kind not in ("substantive", "simple_bugfix"):
+        raise ValueError("change_kind must be substantive or simple_bugfix")
+    if kind == "simple_bugfix":
+        reason = text_value(data.get("bugfix_reason"))
+        if not reason or data.get("behavior_unchanged") is not True:
+            return {"status": "MISSING_BUGFIX_EXCEPTION_EVIDENCE",
+                    "required": ["bugfix_reason", "behavior_unchanged=true"]}
+        return {"status": "EXEMPT_DECLARED_NOT_VERIFIED",
+                "reason": reason,
+                "warning": "単なるバグ修正という自己申告。仕様・意味・判断条件変更は対象外"}
+    update = text_value(data.get("designer_note_update"))
+    if update.casefold() in ("", "なし", "更新なし", "n/a", "none", "未定") or len(update) < 8:
+        return {"status": "MISSING_NOTE_UPDATE",
+                "required": "Designer’s Noteの更新内容（今回残す設計判断と理由）"}
+    return {"status": "UPDATE_PLANNED_NOT_VERIFIED", "planned_text": update,
+            "verify_with": "python3 templates/check_designer_note.py check input.json",
+            "warning": "予定の記入だけではPASSにならない。保存済みNoteの変更前後を検査する"}
 
 
 def design(data):
@@ -55,6 +132,8 @@ def design(data):
         "source_ref": text_value(data.get("source_ref")) or None,
         "keep_unchanged": preserve, "requested_changes": change,
         "unresolved_questions": questions, "warnings": warnings,
+        "ontology_lite": _ontology_reference_for_design(data),
+        "designer_note_plan": _designer_note_plan(data, route, change),
         "next": ("既存内容を保持した影響・依存の分解を行う" if existing else
                  "既存KBに再利用条件と満足した点を残し、新設時検収へ進む" if route == "initial_playbook_candidate" else
                  "最小の成果物を作り、本人の反応を得る"),
@@ -186,10 +265,72 @@ def self_test():
                             "blocked_by": ["A"], "estimated_tokens": 2800, "branches": 2},
                            {"id": "C", "deliverable": "結果読戻し", "acceptance": "元正本照合",
                             "blocked_by": ["B"]}]})
+    # Designer’s Note omission gate: plan is only a hint; final file check is separate.
+    assert first["designer_note_plan"]["status"] == "MISSING_NOTE_UPDATE"
+    assert old["designer_note_plan"]["status"] == "MISSING_NOTE_UPDATE"
+    planned = design({"goal":"既存配送規則の設計変更", "existing":True,
+                      "change":["条件の意味を改訂"],
+                      "designer_note_update":"なぜ配送と受領の概念を分離するかを記録する"})
+    assert planned["designer_note_plan"]["status"] == "UPDATE_PLANNED_NOT_VERIFIED"
+    bugfix = design({"goal":"既存配信ツールの誤字修正", "existing":True,
+                     "change":["誤字だけ修正"], "change_kind":"simple_bugfix",
+                     "bugfix_reason":"入力欄の誤字だけ直して元の挙動を保持",
+                     "behavior_unchanged":True})
+    assert bugfix["designer_note_plan"]["status"] == "EXEMPT_DECLARED_NOT_VERIFIED"
+    bugfix_missing = design({"goal":"既存配信ツールの誤字修正", "existing":True,
+                             "change":["誤字だけ修正"], "change_kind":"simple_bugfix"})
+    assert bugfix_missing["designer_note_plan"]["status"] == "MISSING_BUGFIX_EXCEPTION_EVIDENCE"
     assert old["keep_unchanged"] == ["UNKNOWNを消さない", "理由不明の例外を保持"]
     assert old["unresolved_questions"] == ["例外は何のため？"]
     assert parts["execution_layers"] == [["A"], ["B"], ["C"]]
     assert len(parts["split_cautions"]) == 2
+    # Ontology-lite: automatic use only on matching work-delegation wording.
+    assert first["ontology_lite"]["status"] == "NOT_APPLICABLE"
+    assert old["ontology_lite"]["status"] == "REFERENCED"
+    assert old["ontology_lite"]["model_ref"] == "templates/ontology_lite.json"
+    unsupported = design({"goal": "配送と受領の混同を修正", "existing": True,
+                          "source_ref": "case2/original",
+                          "preserve": ["既存ルール"],
+                          "status_claim": "complete",
+                          "evidence_refs": {"dispatch_ref": "case2/sent"}})
+    assert unsupported["ontology_lite"]["claim_assessment"] == "MISSING_REFERENCES"
+    assert set(unsupported["ontology_lite"]["missing_references"]) == {"result_ref", "verification_ref"}
+    referenced = design({"goal": "配送の完了主張を調査", "existing": True,
+                         "source_ref": "case2/original",
+                         "preserve": ["既存ルール"],
+                         "status_claim": "complete",
+                         "evidence_refs": {"result_ref": "case2/result", "verification_ref": "case2/check"}})
+    assert referenced["ontology_lite"]["claim_assessment"] == "REFERENCES_PRESENT_NOT_VERIFIED"
+    assert not referenced["ontology_lite"]["automatic_adoption"]
+    assert design({"goal": "山歩きガイドを作成", "existing": False})["ontology_lite"]["status"] == "NOT_APPLICABLE"
+    assert design({"goal": "メール送信の誤字だけ修正", "existing": True,
+                   "change": ["typo"], "preserve": ["メールの既存動作"]})["ontology_lite"]["status"] == "NOT_APPLICABLE"
+    unknown = design({"goal": "配送ルールを改訂", "existing": True,
+                      "status_claim": "APPROVED", "change": ["調査"]})
+    assert unknown["ontology_lite"]["status"] == "NOT_APPLICABLE"
+    assert "UNKNOWN_STATUS_CLAIM" in unknown["ontology_lite"]["warning"]
+    assert design({"goal":"委任の受領を改善","existing":True,
+                   "status_claim":"receipt",
+                   "evidence_refs":{}})["ontology_lite"]["claim_assessment"] == "MISSING_REFERENCES"
+    # File truly absent in a copy of this tool: unrelated design must still skip.
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix="adnc_unrelated_") as td:
+        import shutil
+        copied=Path(td)/"workshop.py"
+        shutil.copyfile(__file__,copied)
+        import subprocess
+        input_path=Path(td)/"request.json"
+        input_path.write_text(json.dumps({"goal":"メール送信の誤字修正","existing":True,
+                   "change":["誤字"],"preserve":["既存動作"]},ensure_ascii=False),encoding="utf-8")
+        proc=subprocess.run([sys.executable,str(copied),"design",str(input_path)],
+                           capture_output=True,text=True,check=True)
+        assert json.loads(proc.stdout)["ontology_lite"]["status"] == "NOT_APPLICABLE"
+        input_path.write_text(json.dumps({"goal":"配送の改訂","existing":True,
+                   "change":["修正"]},ensure_ascii=False),encoding="utf-8")
+        proc=subprocess.run([sys.executable,str(copied),"design",str(input_path)],
+                           capture_output=True,text=True,check=True)
+        assert json.loads(proc.stdout)["ontology_lite"]["status"] == "MODEL_UNAVAILABLE"
+
     # Case 3: repeated failure triggers Retro; no autonomous fix or adoption.
     repeated = retro({"stage": "revision", "satisfied": False,
                       "valued_results": ["既存作業は完成"],
@@ -224,7 +365,7 @@ def self_test():
          "split_cautions": len(parts["split_cautions"])},
         {"case": "repeated_failure", "triggered": repeated["triggered"],
          "candidate_count": len(repeated["improvement_candidates"]), "automatic_changes": False}],
-        "negative_tests": ["nontrigger_first", "cyclic_dependency", "invalid_event_without_trigger", "simple_sequential_one_worker"]}
+        "negative_tests": ["nontrigger_first", "cyclic_dependency", "invalid_event_without_trigger", "simple_sequential_one_worker", "ontology_nonmatching_skip", "ontology_missing_evidence", "ontology_refs_do_not_prove_truth", "note_missing_warn", "note_plan_not_proof", "bugfix_exemption_requires_reason", "ontology_skip_unrelated_without_model", "ontology_unknown_claim_safe", "ontology_missing_receipt_evidence"]}
 
 
 def main(argv=None):
