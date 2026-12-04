@@ -47,4 +47,6 @@
 - 検収方法：空白・日本語パスと既存ファイルで確認
 - 出典・関連根拠：[S](https://swcarpentry.github.io/good-enough-practices-in-scientific-computing/)、[KB](../../../docs/DEVELOPMENT_FAILURE_PREVENTION_KB.md)（2026-12-04確認）
 
+- 実地補足（2026-12-05）：生成物の制約違反でPython実務の検収が失敗した。生成指示に許容ファイル名・個数・出力内容を明示し、同じ期待値で再試験して成功。実行器の出力契約を生成前に伝える。検収を緩和しない。別案件の検収失敗は詳細原因が未確認のため同じ原因と断定しない。
+
 [開発調査Playbook](../SKILL.md)へ戻る。
