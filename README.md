@@ -177,7 +177,7 @@ Coreは別の知識コピーではなく、共有知から選ぶ小さな標準�
 
 ## 先行利用できる開発調査Skill（Draft）
 
-- [開発調査・技術選定 Skill v0.1.9-preview](skills/development-research/SKILL.md)：**既存KB・公式仕様・先行事例の確認 → 1案提示 → 必要な操作だけ検証 → 採否理由を記録**する共通手順です。公開ファイルをAIへ渡して利用できます。**【人間用ガイドあり】** [AIと開発・調査を完走する](https://yosio-dmz-c.github.io/AD-C-Shared-Knowledge/guides/development-research/first-steps-guide.html)（[HTML原本](guides/development-research/first-steps-guide.html)）。初めての利用・人間の操作や復帰で迷う場合のみ案内。公開表示はmain反映・Pagesデプロイ後に確認する。
+- [開発調査・技術選定 Skill v0.1.10-preview](skills/development-research/SKILL.md)：**既存KB・公式仕様・先行事例の確認 → 1案提示 → 必要な操作だけ検証 → 採否理由を記録**する共通手順です。公開ファイルをAIへ渡して利用できます。**【人間用ガイドあり】** [AIと開発・調査を完走する](https://yosio-dmz-c.github.io/AD-C-Shared-Knowledge/guides/development-research/first-steps-guide.html)（[HTML原本](guides/development-research/first-steps-guide.html)）。初めての利用・人間の操作や復帰で迷う場合のみ案内。公開表示はmain反映・Pagesデプロイ後に確認する。
   - 人間への作業引渡しは、OS標準・1行操作・結果の自動コピー・画像一覧＋原本を既定候補に。失敗報告なら手段の補修前に目的と制約へ戻る。詳細はSkill冒頭の「迷ったときの既定形」。
 - 生活分野の主張比較・専門助言とは切り離した先行版です。既存の`catalog.json`には正式配布項目として載せず、**正式配布カタログ掲載のActive Skill数は引き続き0件**です。著者以外のレビューと配布ゲートを通るまで正式版と呼びません。
 
