@@ -29,6 +29,8 @@
 - 検収方法：対象OS/版/権限で実行し成果物を確認
 - 出典・関連根拠：[G](https://google.github.io/eng-practices/review/reviewer/looking-for.html)、[KB](../../../docs/DEVELOPMENT_FAILURE_PREVENTION_KB.md)（2026-12-04確認）
 
+- 実地補足（2026-12-04）：仮想化サービスの状態表示がinactiveでも、ソケット経由の実接続に成功した。サービスの表示だけで不合格とせず、権限反映後の対象接続で確認。必要な常駐性・再起動後復帰は別検収。
+
 ## 24. 再発防止テスト
 
 - 発動条件：再現可能なバグ修正
