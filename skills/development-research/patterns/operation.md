@@ -29,6 +29,8 @@
 - 検収方法：別の架空設定・日本語パスで再実行
 - 出典・関連根拠：[Q1](https://qiita.com/yokarikeri/items/a0163bbb5ec0dfa85e07)、[S](https://swcarpentry.github.io/good-enough-practices-in-scientific-computing/)、[KB](../../../docs/DEVELOPMENT_FAILURE_PREVENTION_KB.md)（2026-12-04確認）
 
+- 実地補足（2026-12-04）：非対話のAI実行環境で管理者操作を承認しても、sudoの認証端末がなく導入失敗。正規のローカル対話端末で必要な導入操作のみ実施して復帰した。承認、実権限、セッションの権限反映を分け、秘密取得や権限迂回をしない。
+
 ## 29. 人間の操作・転記を減らす
 
 - 発動条件：定型処理・AI向け手順
@@ -46,5 +48,7 @@
 - 例外・境界：調査だけが目的なら検証可能な調査結果が成果
 - 検収方法：別環境から現物を取得、未受領を明示
 - 出典・関連根拠：[H](https://www.anthropic.com/research/effective-harnesses-for-long-running-agents)、[O](https://openai.com/index/harness-engineering/)、[Q2](https://qiita.com/yamamoto_hiroya/items/f6924fff88ca402164ba)、[KB](../../../docs/DEVELOPMENT_FAILURE_PREVENTION_KB.md)（2026-12-04確認）
+
+- 実地補足（2026-12-04〜05）：長時間構築の元完成指示が永続保存されておらず、担当AIが全条件を照合できなかった。完成条件・保護対象・次工程を既存記録に保存し、通信断後は既存VM・ログ・スナップショットから再開。後続実験・回帰・納品の成功を確認した。元指示の逐語復元・全ディスク照合・新規ルールの独立効果は未検証。
 
 [開発調査Playbook](../SKILL.md)へ戻る。
