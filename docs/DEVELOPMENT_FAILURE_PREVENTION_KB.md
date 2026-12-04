@@ -140,6 +140,21 @@ Aの「標準適用」は無関係な検査を毎回実行する意味ではな�
 - **品質検査**：日本語を含む `echo`、引用符付き日本語パス、引数、ファイル名、リダイレクトを実機に近い環境で試験。PowerShellの.ps1は別規則として扱う。
 - **根拠区分**：利用者の実務事例を一般化した経験則。機種・OS版・ターミナル・設定によって再現条件は異なる。
 
+### 条件別の開発定石カード（2026-12-04、30件）
+
+実行時の入口は下表の**該当する分野だけ**。各ファイル5件、発動条件・失敗例・推奨実装・例外・検収・出典を記録。既存A/B/Cの位置づけ、専門条件、採否、再試行規則を維持する。カードは参照資料であり、全件読込・全検査の強制や新しい台帳ではない。新規事項はC候補として扱い、既存の規則を具体化したものは元規則の適用範囲を維持する。
+
+| 今回の作業 | 必要な資料 |
+|---|---|
+| 入力・取得・欠落・型 | [01–05 入力](../skills/development-research/patterns/input.md) |
+| 処理・再試行・連携 | [06–10 処理](../skills/development-research/patterns/process.md) |
+| 保存・上書き・復旧 | [11–15 保存](../skills/development-research/patterns/save.md) |
+| ログ・監視・診断 | [16–20 ログ](../skills/development-research/patterns/logs.md) |
+| テスト・検収・回帰 | [21–25 検収](../skills/development-research/patterns/test.md) |
+| 運用・道具・引継ぎ・受渡し | [26–30 運用](../skills/development-research/patterns/operation.md) |
+
+機械化できる部分の例：[任意項目が欠けても独立した取得済みレコードを保全するツール](../skills/development-research/tools/README.md)。実ファイルを新規保存して読戻す。ローカルLinux/Pythonで11試験PASS、Windows・別AIはNOT_RUN。既存の設定適用ツール・Pester・ワークシートを置き換えない。Python不可なら対象の専門Playbookとカードの自然言語で進める。
+
 ## 3. 適用ルール：巨大なチェックリストにはしない
 
 - **毎回適用**：成功条件、既存資産の再利用、最小変更、機密保護、保存後照合、失敗時の停止条件。
