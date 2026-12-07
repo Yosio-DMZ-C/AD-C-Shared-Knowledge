@@ -31,6 +31,12 @@ AIは制作目的に関係する節だけ取り出し、観測→最小変更→
 | B7 | 小物多数を取り外せる台座で一体管理し、取り忘れ・混在を防ぐ。 | 台座の材料、後処理、数量チェックの利点を比較。単品には不要。 | S1 |
 | B8 | ドーム上部の内側を円錐寄りにする、容器の蓋と本体を斜めの面で分割する等で内部支持と表面差を減らす。 | 内容積、蓋の動作、天井残肉、分割面の漏れ・継ぎ目を確認。 | S1 |
 
+| B9 | 段付き穴の天井を短いブリッジで段階的に造形し、丸穴の機能面を残す。 | 最初の線の両端が支持される形をCADで作り、層プレビューを確認。犠牲膜と異なり切除不要の候補。 | S12 |
+| B10 | Arc Overhangs：支持領域から円弧を順次重ね、同じ高さで片持ち面を広げる。 | 冷却、速度、重なり、反り、上層接着を確認。普通の両端支持ブリッジとは別。 | S10 |
+| B11 | Wave Overhangs：波の伝播を模した経路で水平張り出しを造形する。 | A1 mini・0.8mmノズルの動画実演は25mm約10分、50mm約30分、100mm約100分（反り・たわみ）、150mm角片隅支持薄板は顕著な歪み。派生スライサー試行は亀裂・上層崩壊。実用荷重・材料差・通常支持との比較未検証。 | S9,S11 |
+
+**比較の目的（2026-12-07）**：支持材は捨てるための印刷であり、除去・仕上げも人間の負担となる。品質・安全・機能を満たす範囲で支持なし／少量支持を優先する。特に個人制作で本人が許容する数十分程度の機械時間増は、廃材や手作業を減らせるなら許容候補（普遍的な固定閾値ではない）。支持材g、全材料g、印刷時間、人間の除去・仕上げ時間、失敗による再印刷損失、表面・寸法・強度を区別する。支持ゼロでも失敗や廃材が増えれば逆効果。B10/B11は研究候補。初回は短い張り出しの小片を監視下で比較。機種用の正規プロファイル・開始終了処理・移動範囲・温度・流量・衝突・層プレビューを確認できない自作G-codeは実機送信しない。通常支持は残す。
+
 ## C｜接合・公差・可動機構
 | ID | 問題と技法 | 適用条件・検査 | 出典 |
 |---|---|---|---|
@@ -72,7 +78,7 @@ AIは制作目的に関係する節だけ取り出し、観測→最小変更→
 |---|---|
 | 軽く・強くしたい | A1,A2,A3,A6 |
 | 反る・薄壁が凹む | A3–A5,B3,B4 |
-| 支持を減らしたい | B1–B6,B8 |
+| 支持を減らしたい | B1–B6,B8–B11 |
 | 蓋・収納・着脱 | C1–C6,C9 |
 | ねじ・金属インサート | A2,C8 |
 | 意匠・毛・ロゴ | D1–D5 |
@@ -88,5 +94,10 @@ AIは制作目的に関係する節だけ取り出し、観測→最小変更→
 - S6 [Maker's Muse — Add HAIR to ANY 3D print using this new free tool!](https://www.youtube.com/watch?v=MbTFubw-354)：メッシュ編集とブリッジ毛の実演。
 - S7 [Maker's Muse — Incredibly strong 3D printing settings using OrcaSlicer 2.3.2!](https://www.youtube.com/watch?v=c7CI6yBTKMc)：内部の押出経路の変更と用途別実演。定量的な比較試験は未確認。
 - S8 [Maker's Muse — 12 years of 3D printing advice in 30 minutes](https://www.youtube.com/watch?v=zBz8qvj8MgI)：長期経験からの助言。安全関連の個人流の方法はそのまま標準にしない。
+
+- S9 [Age of 3DP / ウノケン：ウェーブオーバーハングをAI×Gコード生成で実践](https://www.youtube.com/watch?v=spoVhIzASIs)：提供文字起こし、実演と失敗例。独立再現未実施。
+- S10 [CNC Kitchen：Arc Overhangs](https://www.cnckitchen.com/blog/arc-overhangs-a-new-way-of-printing-without-supports)／[PrusaSlicer実装の試行](https://www.cnckitchen.com/blog/arc-overhangs-in-prusaslicer)：原理・速度・調整と局所支持の候補。
+- S11 [Wave-inspired path-planning strategy for support-free horizontal overhangs in FDM](https://www.sciencedirect.com/science/article/pii/S277236902600040X)／[OrcaSlicer派生版](https://waveoverhangs.com/download)／[設定](https://waveoverhangs.com/settings)：論文要旨・配布・設定の公開情報。実行未実施。
+- S12 [Maker’s Museの段階ブリッジ紹介](https://hackaday.com/2023/05/28/3d-printing-bores-without-support/)／[Prusa設計ガイド](https://help.prusa3d.com/article/modeling-with-3d-printing-in-mind_164135)／[ブリッジ調整](https://help.prusa3d.com/article/poor-bridging_1802)：通常設計の候補。実寸未検証。
 
 Q1=本文と出典の対応確認、Q2=独立解釈未実施、Q3=モデル・ソフト実行未実施、Q4=独立実機未実施。技法ごとに既存案件で検証し、採用結果を主Playbookまたは当該案件へ必要な差分だけ反映する。
