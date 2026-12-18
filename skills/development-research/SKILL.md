@@ -115,6 +115,8 @@ AI_NAV_PY_PATH=NONE
 
 ## 2.1 手元の道具を先に見る（道具棚）
 
+**Google Driveの既存JSON・Markdown・HTML・ZIP等を上書き更新する**：[実測済みの直接更新手順](../../docs/DEVELOPMENT_WORKFLOW_PRACTICES.md#google-drive既存ファイルの内容更新2026-12-18-実測)。`update_file` に既存IDと更新用ファイルの `file_uri` を指定し、同一ID・内容・ハッシュを検収する。Google Docs等のネイティブ形式は専用APIを使う。
+
 - **3Dプリントの機構・支持・模様を再利用したい**：[FDMパラメトリック部品ライブラリ v1.0.0](../3d-print-practical/parts/README.md)。OpenSCAD原本・標準STL再生成と形状検査。既存3D専門Playbookから必要な場合だけ利用し、実機・独立AI未検証を維持。
 
 新しいスクリプトを考える前に、今回の環境と目的に合う既存の道具があるかを短く確認する。使う義務はなく、合わなければ採用しない。取得可能な現物・基準だけを棚に載せる。
