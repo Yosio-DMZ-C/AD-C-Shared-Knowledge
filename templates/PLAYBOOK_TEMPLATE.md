@@ -56,6 +56,8 @@ AI_NAV_PY_PATH=NONE
 
 **改訂AIの省力化・T015の実例（変更する専門箇所だけ）** <!-- ADNC-PLAYBOOK-TOOLS-EASY-UPDATE-20261124 --> 実行経路・機械入力・結果保存を変更するときは、元の成功例で使えた**実際の機能名、利用環境、最初の操作、必要権限と証拠**を1件確認し、総称の「正規GUI」「ブラウザー」で別の道具を選ばせない。11/24 T015ではWork自身のCloud Browserと接続Chromeの混同が送信0件を招いた。既存ワークシート・JSON・Python生成器・専門UI・保存先を「任意」へ降格するのは、それと同等の代替を実証した場合だけ。共通本文を変更する場合、識別済みの `ADNC:SHARED:OUTPUT_5W2H`／`COMMON_EXIT` 範囲は 共有KBのチェックアウトで [sync_playbook_shared.py](../scripts/sync_playbook_shared.py) をPython 3.10以降で実行する。`python3 scripts/sync_playbook_shared.py --check --target skills/対象/SKILL.md` →必要時 `python3 scripts/sync_playbook_shared.py --apply --target skills/対象/SKILL.md` で機械更新する。対象ファイルに既存マーカーがなければ使用位置に空のBEGIN／ENDマーカー対を追加し、専門本文をマーカーの外に置く。マーカー不正・SHA不一致は対象範囲だけを確認し、全Playbookの再取得・一括修正・新審査を増やさない。実行元のツールと権限が不明なら推測せず未確認とし、利用可能な仕事は続ける。詳細は[現行作成更新プラクティス](../docs/DEVELOPMENT_WORKFLOW_PRACTICES.md#実行経路を誤らせない局所品質t015の2026-11-24再発を反映)。
 
+> **作者向け軽量実行設計**： [開発プラクティスの軽量実行モデル](../docs/DEVELOPMENT_WORKFLOW_PRACTICES.md)に従い、AI間指示5項目を入力として目的・入力・実行・検収・復旧・返却の6機能を既存欄で設計する。短い指示による正常完走と障害時の再開を既存実用性検収で確認する。固定見出し・追加審査票は不要。
+
 ## 作成・更新ワークシート（編集担当専用・必要なときだけ）
 
 **本格設計の入口（2026-11-28）**：[設計・要件定義インタビュー](../skills/design-interview/SKILL.md)を最初に取得し、What・Why・Keep・Rule・Doneを既存情報で埋め、重要な人間固有の疑問だけ一問ずつ聞く。AIが調査できることは自分で解決し、既知で十分なら質問0件で実行。回答は下の「変更したい結果」「保持する部分・疑問点」「実用性検収」と既存Noteへ入れ、別の質問票は作らない。通常依頼や軽微改訂には一律適用しない。
