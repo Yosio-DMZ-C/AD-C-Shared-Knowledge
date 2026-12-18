@@ -115,6 +115,20 @@ AI_NAV_PY_PATH=NONE
 
 ## 2.1 手元の道具を先に見る（道具棚）
 
+**用途別の共通入口**：実務中に必要な手順・ツール・成功事例を目的から選ぶ。専門Playbookの全一覧は[共有KB README](../../README.md)を正本とし、ここには横断的な実務の入口だけを置く。主担当の専門条件・権限・採用状態を維持し、全件読込や追加の事前ゲートは不要。
+
+| やりたいこと | 直接参照 |
+|---|---|
+| Google Docsを作成・書込・読戻ししたい | [限定PASSの実例](cases/chatgpt-gdrive-native-doc-20261009.md) |
+| AI・担当・チャットを交代したい | [引継ぎPlaybook](../chat-handoff/SKILL.md) |
+| 失敗を修復・反復改善したい | [ループ方式選択・反復ナビ](../loop-development/SKILL.md) |
+| PC・OS・実行環境を設定・復旧したい | [環境構築・実行ナビ](playbooks/ENVIRONMENT_SETUP.md) |
+| HTML/PDFで実務結果を報告したい | [HTMLレポートPlaybook（生成器・変換器の入口）](../html-report/SKILL.md) |
+| Playbook自体を作成・改訂したい | [開発プラクティス](../../docs/DEVELOPMENT_WORKFLOW_PRACTICES.md) |
+| 結果・次の一手・人間操作を渡したい | [標準コミュニケーション](../communication-navigation/SKILL.md) |
+
+以下の直接更新手順と既存ツールも同じ用途別入口として利用する。成功事例は実測範囲だけを再利用し、別環境での成功を保証しない。
+
 **Google Driveの既存JSON・Markdown・HTML・ZIP等を上書き更新する**：[実測済みの直接更新手順](../../docs/DEVELOPMENT_WORKFLOW_PRACTICES.md#google-drive既存ファイルの内容更新2026-12-18-実測)。`update_file` に既存IDと更新用ファイルの `file_uri` を指定し、同一ID・内容・ハッシュを検収する。Google Docs等のネイティブ形式は専用APIを使う。
 
 - **3Dプリントの機構・支持・模様を再利用したい**：[FDMパラメトリック部品ライブラリ v1.0.0](../3d-print-practical/parts/README.md)。OpenSCAD原本・標準STL再生成と形状検査。既存3D専門Playbookから必要な場合だけ利用し、実機・独立AI未検証を維持。
