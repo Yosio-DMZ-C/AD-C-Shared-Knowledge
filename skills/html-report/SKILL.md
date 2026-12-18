@@ -93,3 +93,15 @@ python html_to_pdf.py /tmp/adnc_view.html --output /tmp/adnc_view.pdf --no-web-l
 - 運用でPython禁止、Content Security Policy（CSP）やSharePointスクリプト制限がある場合は当該枝だけ`NOT_RUN`。**セキュリティ制限を回避しない**。内容静的閲覧は継続可能なら継続する。
 
 **検収の初期実績（2026-11-20）**：架空入力を使ったPython生成・HTMLエスケープ・HTTPS判定・3種のkind出力はローカル試験PASS。実社内環境の受入・SharePointでのHTML直接表示・ブラウザーの本人押下・別AI利用はNOT_RUN。秘書/PJの既存11月20日版HTMLは**デザイン参考の現物**であり、本Pythonで元現物が生成された証拠ではない。
+
+### 構成可視化（Topology VIEW）｜2026-12-18 追加
+
+既存HTMLレポートPlaybookの拡張用途として、**組織・担当・KB・Playbook・道具・定時実行・配送・返却・復旧**を単体HTMLの派生VIEWで表示する。既存の `secretary/project/routine` 生成契約・秘書PDF出口・既存Wiki生成器は変更しない。構成図のためだけに別の管理正本やTaskを設けない。
+
+**実務**：現行GitHub、認可済み個人KB、実際のTask設定と可能なら受領・成果ログを必要な範囲で取得。旧Wikiや図と照合し、入力JSONの `nodes` と `edges` に根拠・観測日時・正本リンク・状態を記録。設計文書の `documented` と実設定の `active/paused/observed`、不一致 `mismatch`、受領未実証 `unverified` を区別。設定上activeでも配送・受領・実行完了は未証明とする。
+
+**表示**：一つの入力JSONからノード図・経路一覧・異常一覧・同じHTML内の `script#topology-data[type="application/json"]` を同時に生成する。AIは埋込JSON、人間はカード・表・リンクを読む。公開可能な汎用形式と、認可済み保存先限定の実データを分離し、秘密・個人KB本文・Taskの非公開指示を公開Gitへ複製しない。既存 `render_report.py` は3 kind専用のためその引数を無理に変更せず、必要最小限の独立オフラインPython生成器を使用してよい。既存Wiki生成器との互換は現物取得まで未確認とする。
+
+**更新タイミング**：既存巡回で関係する正本・担当・実設定に変化が観測されたときだけ比較し、旧担当参照、担当なし、pausedの配送先、受領根拠なし、復旧・再開先なしを抽出。同値なら再生成・追記を省略し、差があれば元の入力JSONを局所更新→再生成→表示と埋込JSONの一致を検収→既存VIEWを権限内で差し替える。停止した巡回の自動更新を想定しない。旧Task再開・配送修復・新規Task作成は別工程であり、このVIEW生成で行わない。
+
+**検収**：JSON ID一意・辺の両端実在／HTMLとJSONのノード・辺件数一致／PC・モバイル表示／別AI読取／正本の観測日時・設定との照合／一項目変更からの差分再生成を個別PASS・FAIL・NOT_RUNで記録。既存HTML自体を編集して正本の代わりにしない。失敗時は元JSON・正本に戻し、生成のみ安全に再実行。結果と次の一手は指定済みREPORT_TOへ保存・読戻し。
