@@ -44,7 +44,7 @@
 
 **組織の共有領域での適用範囲（2026-11-12適用範囲整理）**：組織が管理する保存先でその業務を行う場合は**当該組織の正式標準と権限が優先**。個人・複数組織に一律の上下順位は設けず、組織へのデータ持込み・組織からの持出しには**元データの提供条件と受入側条件をそれぞれ照合**。外部AIへの機密転記も持出しに含める。適用操作は[標準コミュニケーション](skills/communication-navigation/SKILL.md)、詳細正本は[一般インストーラー §5.1](https://github.com/Yosio-DMZ-C/AI-DODAI-Continuity/blob/main/docs/AgentOS-C_設計・構築運用指示書_一般配布版.md#51-組織の正式標準が優先する作業領域と持込み持出しの境界2026-11-12適用範囲設計)。実組織の個別規程・名称・非公開URLはこの公開KBへ転記しない。
 
-**通常利用の3層**：①常時コア＝目的・必要な専門手順の選択・実権限・実行・現物・次の一手（本READMEの入口と[標準コミュニケーション](skills/communication-navigation/SKILL.md)）、②専門時だけ＝該当する専門Playbookの本文（固定仕様・安全・創作条件は専門側が優先）、③機械処理＝必要な場合に[開発調査Skillの道具棚](skills/development-research/SKILL.md)から既存ツールを選ぶ。**作成・改訂のときだけ**[開発プラクティス](docs/DEVELOPMENT_WORKFLOW_PRACTICES.md)と対象Designer’s Noteを参照し、通常回答に全文取得を要求しません。
+**通常利用の3層**：①常時コア＝目的・必要な専門手順の選択・実権限・実行・現物・次の一手（本READMEの入口と[標準コミュニケーション](skills/communication-navigation/SKILL.md)）、②専門時だけ＝該当する専門Playbookの本文（固定仕様・安全・創作条件は専門側が優先）、③実務の道具＝必要な場合に[用途別の道具棚](skills/development-research/SKILL.md#21-手元の道具を先に見る道具棚)から既存手順・ツール・成功事例を選ぶ。**作成・改訂のときだけ**[開発プラクティス](docs/DEVELOPMENT_WORKFLOW_PRACTICES.md)と対象Designer’s Noteを参照し、通常回答に全文取得を要求しません。
 
 **全Playbook共通の文脈ゲート（2026-12-18 本人採用）**：目的・条件・完成像・判断基準の重要な疑問を推論だけで確定しない。まず現行KB・採用済み決定・専門手順と必要な調査で解決し、人間の意図・判断だけが残れば計画確定・該当実行の前に[既存のインタビュー](skills/design-interview/SKILL.md)を必要最小限で行う。疑問ゼロなら追加質問なしで即実行。定時・自律実行中の未決事項は該当枝のみ保留し、独立した確定済み実務を継続する。詳細の共通実行動作は[標準コミュニケーション](skills/communication-navigation/SKILL.md)。同じ長文を各専門Playbookへ複製しない。
 
