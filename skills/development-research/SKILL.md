@@ -124,6 +124,7 @@ AI_NAV_PY_PATH=NONE
 | 失敗を修復・反復改善したい | [ループ方式選択・反復ナビ](../loop-development/SKILL.md) |
 | PC・OS・実行環境を設定・復旧したい | [環境構築・実行ナビ](playbooks/ENVIRONMENT_SETUP.md) |
 | HTML/PDFで実務結果を報告したい | [HTMLレポートPlaybook（生成器・変換器の入口）](../html-report/SKILL.md) |
+| スクリプト・端末コマンドを作成・検証・実行したい | [スクリプト作成共通手順](#スクリプト作成共通手順) |
 | Playbook自体を作成・改訂したい | [開発プラクティス](../../docs/DEVELOPMENT_WORKFLOW_PRACTICES.md) |
 | 結果・次の一手・人間操作を渡したい | [標準コミュニケーション](../communication-navigation/SKILL.md) |
 
@@ -140,6 +141,24 @@ AI_NAV_PY_PATH=NONE
 | OneShot | [macOS OneShot共有用要約 v0.1（Draft）](standards/OneShot_Standard_v1.md) | macOS実機の環境調査や小修正を「最小操作→結果返送」で行う場合。**標準と実行ZIPは別**で、個人用キットは公開・同梱していない。案件で実在・承認済みのキットを別途取得・検証する |
 | Windows PowerShell / Pester CI（**実装済み・Draft PR #45／main未導入**） | [実行方法・検収条件](https://github.com/Yosio-DMZ-C/AI-DODAI-Continuity/blob/test/add-powershell-pester-ci-20261031/tests/powershell/README.md)、[GitHub Actions 実行 #12](https://github.com/Yosio-DMZ-C/AI-DODAI-Continuity/actions/runs/41244161437)、[PR #45](https://github.com/Yosio-DMZ-C/AI-DODAI-Continuity/pull/45) | AI製PowerShellのWindows 5.1/7互換性とPesterの実行確認。2026-11-01時点で両環境各20件PASS。**mainにあると誤認しない**。Muse等の別AIが探せるか／実行できるかは独立試験NOT_RUN |
 | Google Apps Script（GAS・OPTIONAL候補／実動NOT_RUN） | [Google公式：インストール型トリガー](https://developers.google.com/apps-script/guides/triggers/installable)、[Google公式：サービス制限](https://developers.google.com/apps-script/guides/services/quotas) | 「フォームを受けて処理」「毎週Sheets集計」「Gmail通知」等、Google Workspace内の短いイベント・定時処理が必要なら比較する。実行者権限・認可・時間/日次枠・エラー復帰を案件ごとに確認。GASの導入やトリガー作成を標準で強制しない。単発の正本更新・ChatGPT等のGUI配送・長時間AI常駐は既存の接続/単発手段を優先。本環境でのGAS実起動・継続効果はNOT_RUN |
+
+### スクリプト作成共通手順
+
+（2026-12-19 本人採用）
+
+対象OS・シェル・版・権限・目的を確認し、既存コマンドと道具を優先する。変更操作は対象を限定し、必要な保全・復旧・承認を既存専門手順に従って行う。実行前に構文・依存・対象環境での挙動を必要範囲で検証し、実行未確認をPASSとしない。
+
+人間が端末操作を担当する場合は、安全に連続実行できる操作を一つのコピー可能なコマンドブロックにまとめる。画面表示・TXTログ保存・クリップボードコピーを可能な範囲で一度に行い、標準出力・エラー・終了状態を回収する。機密情報を収集・転送しないよう出力範囲を限定し、共有前に確認する。途中承認・再起動・対話入力・結果依存の変更は無理に一括化しない。失敗時は後続の危険な変更を止め、観測結果から局所修正・再検証する。AIが直接安全に実行できるなら人間への転記を要求しない。
+
+| 環境 | 検証手段の候補 | 結果コピーの候補 |
+|---|---|---|
+| Windows PowerShell 5.1 / 7 | 構文解析・Pester・既存CI | Set-Clipboard |
+| Windows CMD | 対象Windowsでの実行試験 | clip.exe |
+| macOS | 対象シェルの構文・実行試験、既存OneShot | pbcopy |
+| Linux | 対象シェルの構文・実行試験、ShellCheck等 | wl-copy / xclip（利用可能時） |
+| Python | unittest / pytest等、対象Python版 | OSに応じた手段 |
+
+PowerShellの既存検証基盤は[PR #45の利用手順](https://github.com/Yosio-DMZ-C/AI-DODAI-Continuity/blob/test/add-powershell-pester-ci-20261031/tests/powershell/README.md)と[実行記録](https://github.com/Yosio-DMZ-C/AI-DODAI-Continuity/actions/runs/41244161437)を再利用する。現時点ではDraft PR上の実装でmain未導入。公開CIには合成データのみを使用し、個別業務スクリプトの実環境保証と区別する。検証基盤と個別用途コードの採否を分ける。全OSの検証や追加ツール導入を一律に要求せず、対象環境・目的に合う手段だけを使う。クリップボードが使えない場合は画面・ログファイルで代替する。
 
 ### ツールの入口とPlaybookの接続（共通正式運用規則）
 
@@ -242,4 +261,5 @@ ADR-ID/確認日:
 変更時に守る点：準備・接続設定・API到達・機能成功を区別し、過去の成功を現在の権限と取り違えない。GASは任意候補。実機や別AIで試していないQ2/Q3はNOT_RUNのまま残す。
 Python領域を持たない本Playbookに、見栄えのための空のPythonは作らない。AIナビの機械化対象は別途用途・利用環境で判断する。
 2026-12-05 実地知見の追記：非対話権限不足、サービス表示と実接続の差、隔離ゲストの起動待ち、生成物制約違反、完成条件の参照不足を観測。生成指示の具体化と局所復旧後の実験・回帰は成功した。検収の緩和や権限拡大ではなく、事前契約と実状態の照合を優先する。既存の権限・状態・検収を保持し、個別事例の識別情報は公開しない。新規規則の別AI初見適用と失敗率改善は未実測（NOT_RUN）。
+2026-12-19 本人採用：スクリプトの作成・検証・結果回収はOS横断の共通手順とし、人間の端末操作を可能な限り一括実行とログ返送に縮める。既存Pester CIやOneShot等を用途に応じて再利用し、全環境の検証や新ツールを強制しない。PR #45の検証基盤と個別用途コードは別採否。共通手順の実務・別AI再利用は未実測。
 ADNC:DESIGNER_NOTE:HUMAN:END -->
