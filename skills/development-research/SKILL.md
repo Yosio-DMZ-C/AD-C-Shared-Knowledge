@@ -124,6 +124,7 @@ AI_NAV_PY_PATH=NONE
 | 失敗を修復・反復改善したい | [ループ方式選択・反復ナビ](../loop-development/SKILL.md) |
 | PC・OS・実行環境を設定・復旧したい | [環境構築・実行ナビ](playbooks/ENVIRONMENT_SETUP.md) |
 | HTML/PDFで実務結果を報告したい | [HTMLレポートPlaybook（生成器・変換器の入口）](../html-report/SKILL.md) |
+| 固定素材の正式ID・原本参照を検査したい | [素材参照検査 PR #33（Draft・main未導入）](https://github.com/Yosio-DMZ-C/AI-DODAI-Continuity/pull/33)／[既存KB検査](https://github.com/Yosio-DMZ-C/AI-DODAI-Continuity/blob/main/scripts/check_kb.py)／[Style Bootstrap](../style-bootstrap/SKILL.md) |
 | スクリプト・端末コマンドを作成・検証・実行したい | [スクリプト作成共通手順](#スクリプト作成共通手順) |
 | Playbook自体を作成・改訂したい | [開発プラクティス](../../docs/DEVELOPMENT_WORKFLOW_PRACTICES.md) |
 | 結果・次の一手・人間操作を渡したい | [標準コミュニケーション](../communication-navigation/SKILL.md) |
