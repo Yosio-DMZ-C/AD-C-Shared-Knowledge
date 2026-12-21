@@ -1,52 +1,64 @@
-# Playbook: 常設AIサーバー標準遠隔管理（汎用テンプレート）v1.0
+# Playbook改訂案 v1.1（提案・未実装）: 常設AIサーバー標準遠隔管理
 
-2026-12-21 本人採用。遠隔=Tailscale SSH、LAN復旧=OpenSSH鍵、Orca任意。定型はスクリプト、判断だけAI。不要なCodex/CLI実行をしない。
+対象: `Playbook_RemoteAdminServer_Template_v1.0.md`（台帳324件目）、ガイド、コマンド集。
+正本への反映は本人の宣言形確認後。
 
-## 役割・目的
-常設AIサーバーをPCとスマホから安全に遠隔管理でき、無人稼働・障害復旧できる標準経路を、その人の環境に合わせて構築する。
+## 見つけた穴
 
-## 用語辞書
-| 日常語 | 専門用語 | 意味 | 使う場面 |
-|---|---|---|---|
-| 閉域の通り道 | Tailscale VPN | 認可端末だけの私設ネットワーク | 遠隔接続 |
-| 遠隔ログイン | Tailscale SSH | tailnet本人確認でログイン | 外出先管理 |
-| 復旧ログイン | OpenSSH鍵認証 | LAN内から鍵でログイン | VPN障害時 |
-| 玄関の鍵照合 | ホスト鍵指紋照合 | 接続先が本物か確認 | 初回接続 |
+Ubuntu 24.04（GMKtecの実機OS）ではOpenSSHは既定で `ssh.socket` のソケット起動。
+待ち受け（Port／ListenAddress）はsystemd側が持ち、24.04ではgeneratorがsshd設定から
+待ち受けを組み立てるが、反映には `systemctl daemon-reload` と `ssh.socket` の再起動が要る。
 
-## インタビュー（環境調査）— 必ずここから始める
-AIは推測で値を埋めず、次を聞くか観測コマンドで取る。
-1. サーバー機種・OS・常時稼働か。GUIログインなしで動くか。
-2. ネットワーク：主回線／予備回線、ルーター機種、DHCP予約できるか、GWのIP。
-3. サーバーのLAN IP、ユーザー名、既存SSHの有無と認証方式。
-4. Tailscale導入済みか、tailnet所有者、参加端末（PC・スマホ）。
-5. スマホOSとSSHクライアント、携帯回線で使うか。
-6. Orca等を使うか（任意）。既存サービスとポート。
-7. 復旧経路：現地操作できるか、LAN内から入れる端末はあるか。
-8. 秘密情報の扱い：鍵・トークンをKB/Gitへ書かないことの確認。
+現行コマンド集は `sudo sshd -t && sudo systemctl restart ssh` のみで、
+ソケット起動の環境ではListenAddress変更が反映されず、
+「LAN IPのみ待ち受けにしたつもりで全インターフェース待ち受けのまま」になりうる。
+IPFreeBindのdrop-inも `ssh.service.d` に置いているが、
+ソケット起動時は待ち受けを持つのはsocket側で、対応する設定は `[Socket] FreeBind=yes`。
 
-観測コマンド（読み取り専用、サーバー現地）:
-```bash
-tailscale status; tailscale ip -4; ip -br a; ip route | grep default; systemctl is-active ssh tailscaled; ss -tln | grep ':22'; hostname; whoami
-```
+## 改訂内容
 
-## 手順（インタビュー結果で値を差し替える）
-1. ローカル管理経路を確保する。
-2. Tailscale参加（サーバー・PC・スマホ）。
-3. 遠隔経路：`sudo tailscale set --ssh`。ACL/Grantsで所有者端末だけ tcp:22＋一般ユーザーのみ、root不可。
-4. LAN復旧経路：LAN IPをDHCP予約で固定。sshdはLAN IPのみ待ち受け、鍵のみ、パスワード無効、root拒否、エージェント転送無効。IPFreeBind=yesで再起動時bind対策。GWのIPからのtcp:22はFWで拒否。
-5. ホスト鍵指紋を現地で取り、初回接続時に照合。
-6. 検収は経路別：VPN経路とLAN経路、スマホは携帯回線でも。片方の成功を他方の成功扱いにしない。
-7. 設定・復旧・検収結果をKBへ保存。未検収は成功扱いにしない。
+### インタビューへ追加（観測項目9）
+9. SSHの起動方式：`systemctl is-enabled ssh.socket ssh.service` と
+   `ss -tlnp | grep ':22'` で、待ち受けをsystemdが持つかsshdが持つか。
+   あわせてFWの実体（ufw／nftables／なし）を観測する。
+   推測で決めず、観測結果で手順4の分岐を選ぶ。
 
-## 絶対にしないこと
-- インターネットへの直接ポート開放。
-- 無制限ACLを標準にすること。
-- パスワード認証を残したまま硬化済みとすること。
-- 秘密鍵・トークン・ペアリングURLをログやKBへ保存すること。
-- 定型作業でCodex/CLIを回して枠を消費すること。
+### 手順4の分岐（LAN復旧経路）
+- 共通の順序（締め出し防止）:
+  1. 公開鍵を登録し、パスワードを無効化する前に、別セッションで
+     `ssh -o BatchMode=yes <user>@<自宅LAN IP> hostname` が通ることを確認する。
+  2. 硬化設定を入れる。作業中の既存セッションは、再検収が通るまで閉じない。
+  3. 反映後、もう一度別セッションでLAN経路とVPN経路を分けて検収する。
+- ソケット起動の場合:
+  ```bash
+  sudo sshd -t && sudo systemctl daemon-reload && sudo systemctl restart ssh.socket
+  ```
+  再起動時bind対策はsocket側へ:
+  ```bash
+  sudo mkdir -p /etc/systemd/system/ssh.socket.d
+  printf '[Socket]\nFreeBind=yes\n' | sudo tee /etc/systemd/system/ssh.socket.d/freebind.conf
+  sudo systemctl daemon-reload
+  ```
+- 非ソケット起動（ssh.service常駐）の場合:
+  ```bash
+  sudo sshd -t && sudo systemctl restart ssh
+  ```
+  IPFreeBind=yes は従来どおり `ssh.service.d` のdrop-in。
+- 反映の証拠として `ss -tln | grep ':22'` の待ち受けアドレスが
+  LAN IPだけになっていることを検収項目に入れる。
+  設定ファイルに書いたことと、実際に待ち受けていることは別々に確認する。
 
-## 完了条件
-PCとスマホのどちらからでも遠隔SSHで hostname が返り、LAN経路でも鍵で入れる。検収チェックリストの未実施は未検収として明記。
+### 完了条件へ追加
+- `ss -tln` で22番の待ち受けがLAN IPのみであることを実測している。
+- 再起動後（GUI未ログイン）にも同じ待ち受けでLAN経路が通る。
+
+## 根拠
+- Ubuntu公式Discourse「SSHd now uses socket-based activation (Ubuntu 22.10 and later)」:
+  24.04ではPort／ListenAddressはgeneratorがsshd設定から動的に取得する。
+  https://discourse.ubuntu.com/t/sshd-now-uses-socket-based-activation-ubuntu-22-10-and-later/30189
+- GMKtec実機がソケット起動かどうかは未観測。インタビュー項目9で確定させる前提で、
+  どちらでも通る分岐として書いた。
 
 ## 苦情・混乱・失敗の記録
-実行AIが最後に書く。無ければ「なし」。3ホップ以上は失敗として記録。
+テンプレートv1.0・コマンド集の反映コマンドが、対象OS（Ubuntu 24.04）の
+既定起動方式と合っていなかった。環境調査に起動方式の観測が無かったのが原因。
