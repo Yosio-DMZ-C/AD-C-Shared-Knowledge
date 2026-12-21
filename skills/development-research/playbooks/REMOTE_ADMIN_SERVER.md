@@ -1,88 +1,87 @@
-# AD&C 常設AIサーバー標準遠隔管理基盤（OpenSSH over Tailscale）
+# AD&C 常設AIサーバー 標準遠隔管理基盤 設計書
 
-2026-12-21 本人採用：SSH標準は OpenSSH over Tailscale。Tailscaleは閉域の通り道、SSH認証は端末ごとの鍵で独立させる。
+2026-12-21 本人採用（改訂）：遠隔SSHは Tailscale SSH、LAN内復旧は OpenSSH。経路別に独立管理し、VPN・LAN両経路を独立検収する。Orcaはオプション。
 
-## 必須要件（常設サーバー該当時のみ）
-- PCとスマートフォンの双方から安全にSSH接続できること。
-- GUIログインなしで稼働すること。インターネットへの直接ポート開放はしない。
-- Orca等の操作環境はオプション。未導入でも標準構築が完了すること。
-- VPN停止時の復旧経路（現地操作、または自宅LANからのSSH）を残すこと。
+## 1. 目的
+常設AIサーバーを、PCとスマートフォンの双方から安全に遠隔管理でき、無人稼働・障害復旧できる標準経路を確立する。専門外の利用者と別のAIが、既存Playbookと道具箱で同等環境を再現できる状態を完成とする。
 
-## 標準構成
-- サーバー: Tailscale参加＋OpenSSH Server。待ち受けはTailscale IPと自宅LANのみ。
-- 認証: 公開鍵のみ。パスワード認証無効、root直接ログイン無効、一般ユーザー＋sudo。
-- 鍵: 端末ごとに分ける（PC用、スマホ用）。紛失時はその鍵だけ authorized_keys から削除。
-- アクセス制御: Tailscale ACL/Grantsで到達可能な端末を絞り、sshd側でも鍵で絞る二重化。
+## 2. 全体構成
+```
+[Windows PC]──┐
+              ├─ Tailscale（閉域VPN・ACL/Grantsで到達制限）─ [常設サーバー GMKtec]
+[iPhone]──────┘        遠隔SSH: Tailscale SSH（tailnet本人確認）／LAN復旧: OpenSSH鍵認証            ├─ tailscaled（自動起動）
+                       Orca: オプション（6768等）           ├─ sshd（LAN IPのみ・鍵のみ・root拒否）
+[自宅LAN]────────────── SSH（VPN障害時の復旧経路）        ├─ AI定時実行・JOB
+[現地コンソール]──────── 最終復旧経路                       └─ USB HDD等（実測後に接続）
+```
+- インターネットへの直接ポート開放なし。GUIログインなしで稼働。
+- 認証は二重化：Tailscale ACLで「届く端末」を絞り、sshdの鍵で「入れる端末」を絞る。
+- 鍵は端末ごと。紛失時はその鍵だけ削除＋tailnet端末削除。
 
-## 導入順序
-1. OS・ネットワーク・既存サービス・権限を観測する（変更前に記録）。
-2. ローカル管理経路（現地コンソール）を確保する。
-3. Tailscaleを導入し、認可済みtailnetへ参加させる。
-4. PCとスマホを同じtailnetへ参加させる。
-5. 端末間通信を確認する（tailscale ping / status）。
-6. 最小権限のACL/Grantsを設計・確認する（無制限許可を標準にしない）。
-7. サーバー側OpenSSHを有効化し、下記硬化設定を入れる。
-8. PCからSSH検収。9. スマホから独立SSH検収（Orca経由でないこと）。
-10. 再起動後、GUI未ログインでSSH自動復帰を検収。
-11. 必要に応じてOrca等を追加。12. 設定・復旧・検収結果をKBへ保存。
+## 3. 設計判断
+| 論点 | 採用 | 理由 |
+|---|---|---|
+| 遠隔SSH | Tailscale SSH | 鍵配布不要、tailnet本人確認＋ポリシーで中央管理、check再認証可 |
+| LAN内復旧 | OpenSSH | VPN障害時もLANから鍵で入れる独立性 |
+| 認証 | 経路別に独立管理 | 遠隔はtailnet本人確認、LANは端末ごとの鍵。片方の失効が他方に波及しない |
+| Orca | オプション | 日常操作の便利化。必須基盤に含めない |
+| 待ち受け | Tailscale SSHはtailnet経由22番、sshdは自宅LAN IPのみ | 経路分離。sshdにTailscale IPをlistenさせない（競合回避） |
+| 認証 | 公開鍵のみ・パスワード無効・root直接拒否・一般ユーザー＋sudo | 最小権限 |
+| 実行分担 | 定型はスクリプト、判断はエージェント | 不要なCodex/エージェント枠消費を避ける。コピペ回数は増やさない |
 
-## sshd硬化（/etc/ssh/sshd_config.d/10-adnc.conf 例）
+## 4. 構築手順（最小コピペ3回）
+### 手順1 GMKtec現地（観測）
+```bash
+tailscale status; tailscale ip -4; systemctl is-active ssh tailscaled; ss -tln | grep ':22'; sudo sshd -T | grep -Ei 'passwordauthentication|permitrootlogin|pubkeyauthentication|listenaddress'; ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub; hostname; whoami
+```
+### 手順2 PC（鍵生成・公開鍵登録・検収）
+```powershell
+if (-not (Test-Path $env:USERPROFILE\.ssh\id_ed25519)) { ssh-keygen -t ed25519 -f $env:USERPROFILE\.ssh\id_ed25519 }; Get-Content $env:USERPROFILE\.ssh\id_ed25519.pub; tailscale status
+```
+公開鍵をサーバー `~/.ssh/authorized_keys` へ1行追加（700/600）。検収 `ssh <user>@<MagicDNS名> hostname`。
+### 手順3 スマホ（独立SSH検収）
+Tailscale ON＋SSHクライアントで鍵生成→公開鍵追加→Wi-Fiを切り携帯回線で接続し `hostname; whoami`。
+### 成立条件
+PCとスマホのどちらからでも hostname が返る。以後の構築コマンドはSSH経由で投げる。
+
+## 5. 経路分離の設定
+- 遠隔：サーバーで `sudo tailscale set --ssh`。ACL/Grantsで所有者端末だけ tcp:22 到達＋sshルールで一般ユーザーのみ許可、root不可。
+- LAN復旧：sshdは自宅LAN IPだけをListenAddressに指定し、鍵認証のみ。
+- 検収はVPN経路とLAN経路を別々に実施し、片方の成功を他方の成功扱いにしない。
+
+## 5b. sshd硬化（LAN経路）
 ```
 PasswordAuthentication no
 PermitRootLogin no
 PubkeyAuthentication yes
-# ListenAddress <Tailscale IP>
-# ListenAddress <自宅LAN IP>
+ListenAddress <自宅LAN IP>  # Tailscale IPは指定しない
 ```
-設定後は `sudo sshd -t` で構文確認してから再起動。既存接続を切る前に別セッションで新規接続を確認する。
+`sudo sshd -t` で構文確認後再起動。既存接続を切る前に別セッションで新規接続確認。変更前ファイルは必ず控える。
 
-## Tailscale ACL/Grants 例（最小権限の考え方）
-- サーバーに tag:server を付け、所有者端末だけが tcp:22 へ到達できる grant にする。
-- Orca等のポート（例 6768）も同じく所有者端末だけに絞る。
-- ポリシー変更は管理コンソールで保存前に差分確認。秘密情報はKB・Gitへ書かない。
+## 6. ACL/Grants
+サーバーに tag:server、所有者端末だけが tcp:22（と必要ならOrcaポート）へ到達できるgrant。無制限許可を標準にしない。秘密情報はKB・Gitへ書かない。
 
-## スマートフォン
-- iOS/AndroidともTailscaleアプリ＋SSHクライアント（鍵生成・鍵保管・生体認証ロック対応を選定基準とする）。
-- 鍵はスマホ内で生成し、公開鍵だけをサーバーへ登録。秘密鍵をメールやチャットで送らない。
-- 検収はWi-Fi外（携帯回線）でも行う。
+## 7. 初回接続・ホスト鍵
+現地で指紋 `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` を取り、接続時表示と照合してから受け入れる。不一致は止めて心当たり確認。安易に known_hosts を消さない。
 
-## 初回接続・ホスト鍵
-- 初回はサーバー現地で `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` の指紋を取り、接続時の表示と照合してから受け入れる。
-- 指紋不一致は接続を止め、再インストール等の心当たりを確認する。安易に known_hosts を消さない。
-
-## 障害切り分け
+## 8. 障害切り分け・復旧
 | 症状 | 確認 |
 |---|---|
-| tailnetで見えない | サーバー現地で tailscale status、回線、電源 |
-| ping可・SSH不可 | sshd稼働、ListenAddress、ACLのtcp:22、ファイアウォール |
-| 鍵で入れない | authorized_keys権限（700/600）、ユーザー名、鍵の対応 |
-| 再起動後入らない | tailscaled/sshdの自動起動、Linger、GUI未ログイン条件 |
-| VPN障害 | 自宅LANからSSH、または現地操作で復旧 |
+| tailnetで見えない | 現地で tailscale status、回線、電源 |
+| ping可・SSH不可 | sshd、ListenAddress、ACL tcp:22、FW |
+| 鍵で入れない | authorized_keys権限700/600、ユーザー名、鍵対応 |
+| 再起動後入らない | tailscaled/sshd自動起動、Linger |
+| VPN障害 | 自宅LANからSSH、または現地操作 |
+解除：硬化ファイル退避で従来設定へ。`tailscale down/logout`、端末紛失時は管理コンソール削除＋鍵削除。
 
-## 設定解除・復旧
-- sshd硬化ファイルを退避して再起動すれば従来設定へ戻る。変更前ファイルは必ず控える。
-- Tailscaleは `tailscale down` で停止、`tailscale logout` で離脱。端末紛失時は管理コンソールで端末を削除し、該当鍵も消す。
+## 9. 検収
+既済（証拠再利用）：Tailscale接続、Windows SSH、Windows Orca登録・遠隔hostname、再起動後GUI未ログインiPhone Orca、Orca systemd化、Linger、Xvfb。
+未検収（成功扱いにしない）：スマホ独立SSH、携帯回線接続、ACL最小権限、root拒否実測、ホスト鍵独立照合、再起動後GUI未ログインSSH、Orca停止時SSH復旧、VPN障害時現地復旧、回線切替後自動復帰、再起動後AI定時実行、USB HDD永続性・健康状態。
 
-## 検収チェックリスト
-- [ ] PCからSSH（鍵、一般ユーザー）
-- [ ] スマホから独立SSH（Orca経由でない）
-- [ ] 携帯回線（Wi-Fi外）から接続
-- [ ] root直接ログイン拒否、パスワード認証拒否
-- [ ] ホスト鍵指紋の独立照合
-- [ ] 再起動後GUI未ログインでSSH
-- [ ] Orca停止時のSSH経由復旧
-- [ ] 回線切替後のVPN・SSH自動復帰
-- [ ] ACL最小権限の確認
-未検収は成功扱いにしない。
+## 10. 既存資産との接続
+- 環境構築Playbook末尾から本標準へ接続済み（Draft PR #70、共有KB）。
+- 個人KB台帳 REV-20261221-REMOTE-ADMIN-SERVER（322件目）。
+- 独立再利用検収：別AIが共通入口から本標準を発見し、SSHとOrcaを混同せず手順に到達できるか確認する（未実施）。
 
-## コマンド集（観測用・読み取り専用）
-```bash
-tailscale status; tailscale ip -4
-systemctl is-active ssh tailscaled; ss -tlnp | grep ':22'
-ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
-```
-Windows PowerShell: `tailscale status; ssh <user>@<server>`。macOS: 同左。
-認証情報・秘密鍵・トークン・ペアリングURLをログやKBに保存しない。
-
-## 苦情・混乱・失敗の記録
+## 11. 苦情・混乱・失敗の記録
 実行AIが最後に書く。無ければ「なし」。3ホップ以上は失敗として記録。
