@@ -187,3 +187,6 @@ AI_NAV_PY_PATH=NONE
 変更時に守る点：進行中の待機、結果提出待ちのボタン0件、無出力時に結果を得る導線、保護対象のデータと復旧手段を優先。現場で確認できたこととAIの想定を区別する。
 Python領域を持たない本Playbookに、見栄えのための空のPythonは作らない。AIナビの機械化対象は別途用途・利用環境で判断する。
 ADNC:DESIGNER_NOTE:HUMAN:END -->
+
+## 常設AIサーバー遠隔管理（2026-12-21）
+常設サーバー構築では [REMOTE_ADMIN_SERVER.md](REMOTE_ADMIN_SERVER.md) を必須参照とする。SSH標準はOpenSSH over Tailscale、Orcaはオプション。
