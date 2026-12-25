@@ -120,6 +120,7 @@ AI_NAV_PY_PATH=NONE
 | やりたいこと | 直接参照 |
 |---|---|
 | Google Docsを作成・書込・読戻ししたい | [限定PASSの実例](cases/chatgpt-gdrive-native-doc-20261009.md) |
+| AI固有のKB書込機能が使えない | [認可済み直接APIアダプターの再利用](#認可済み直接apiアダプターの再利用) |
 | AI・担当・チャットを交代したい | [引継ぎPlaybook](../chat-handoff/SKILL.md) |
 | 失敗を修復・反復改善したい | [ループ方式選択・反復ナビ](../loop-development/SKILL.md) |
 | PC・OS・実行環境を設定・復旧したい | [環境構築・実行ナビ](playbooks/ENVIRONMENT_SETUP.md) |
@@ -142,6 +143,10 @@ AI_NAV_PY_PATH=NONE
 | OneShot | [macOS OneShot共有用要約 v0.1（Draft）](standards/OneShot_Standard_v1.md) | macOS実機の環境調査や小修正を「最小操作→結果返送」で行う場合。**標準と実行ZIPは別**で、個人用キットは公開・同梱していない。案件で実在・承認済みのキットを別途取得・検証する |
 | Windows PowerShell / Pester CI（**実装済み・Draft PR #45／main未導入**） | [実行方法・検収条件](https://github.com/Yosio-DMZ-C/AI-DODAI-Continuity/blob/test/add-powershell-pester-ci-20261031/tests/powershell/README.md)、[GitHub Actions 実行 #12](https://github.com/Yosio-DMZ-C/AI-DODAI-Continuity/actions/runs/41244161437)、[PR #45](https://github.com/Yosio-DMZ-C/AI-DODAI-Continuity/pull/45) | AI製PowerShellのWindows 5.1/7互換性とPesterの実行確認。2026-11-01時点で両環境各20件PASS。**mainにあると誤認しない**。Muse等の別AIが探せるか／実行できるかは独立試験NOT_RUN |
 | Google Apps Script（GAS・OPTIONAL候補／実動NOT_RUN） | [Google公式：インストール型トリガー](https://developers.google.com/apps-script/guides/triggers/installable)、[Google公式：サービス制限](https://developers.google.com/apps-script/guides/services/quotas) | 「フォームを受けて処理」「毎週Sheets集計」「Gmail通知」等、Google Workspace内の短いイベント・定時処理が必要なら比較する。実行者権限・認可・時間/日次枠・エラー復帰を案件ごとに確認。GASの導入やトリガー作成を標準で強制しない。単発の正本更新・ChatGPT等のGUI配送・長時間AI常駐は既存の接続/単発手段を優先。本環境でのGAS実起動・継続効果はNOT_RUN |
+
+### 認可済み直接APIアダプターの再利用
+
+（2026-12-25 本人条件付き正式採用）既存の認可済み個人KB実行環境に直接APIアダプターがある場合、AI固有の保存機能が使えなくても既存道具を優先する。自然言語入口は「既存認可済みKB直接追記IFで今回の報告を保存・読戻し。受付の別案件には触れない」。個人KBの正式入口から既存開発リーダー記録「本人条件付き正式採用・KB直接追記道具の個人環境実行入口」を取得し、実体・SHA・実行ホスト・Python・既存依存パス・認可条件を照合する。個人環境のID・鍵・パスは公開標準に載せない。対象確認、revision guard、重複防止、本文一致と件数の読戻しを維持し、別案件の受付を変更しない。依存不足時は既存起動設定を確認し、鍵の移動や権限拡大をしない。MUSE実装・Codex独立検収と実務追記・GPT回収は個人環境でPASS。鍵更新・失効、本番競合・障害復旧、新規AIの無誘導発見は未検証。別環境への導入を強制しない。
 
 ### スクリプト作成共通手順
 
