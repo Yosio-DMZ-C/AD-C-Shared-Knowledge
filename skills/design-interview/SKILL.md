@@ -5,6 +5,8 @@ description: 本格設計の開始時または重要な要件の不明点があ�
 
 # 設計・要件定義インタビューPlaybook
 
+[この手順の一括ZIP](https://github.com/Yosio-DMZ-C/AI-DODAI-Continuity/releases/download/guides-current/ADNC_design-interview.zip) ・ [検証と個別取得](https://github.com/Yosio-DMZ-C/AI-DODAI-Continuity/blob/main/docs/OFFLINE_INSTALLER.md#playbook-zips)。採用範囲は本文どおり。展開だけでは実行しません。
+
 - ID: PB-DESIGN-INTERVIEW-001
 - 版：0.1.0（2026-11-28）
 - 状態：本人採用・共通試用。正式Active配布と独立AIでの効果検証は未実施。

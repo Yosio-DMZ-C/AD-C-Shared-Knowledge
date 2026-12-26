@@ -1,5 +1,7 @@
 # AD&C｜組織業務計画・進捗・貢献可視化 Playbook v0.2.0
 
+[この手順の一括ZIP](https://github.com/Yosio-DMZ-C/AI-DODAI-Continuity/releases/download/guides-current/ADNC_project-management.zip) ・ [検証と個別取得](https://github.com/Yosio-DMZ-C/AI-DODAI-Continuity/blob/main/docs/OFFLINE_INSTALLER.md#playbook-zips)。採用範囲は本文どおり。展開だけでは実行しません。
+
 <!-- ADNC-AGILE-EXECUTION-20261116 -->
 > **AD&Cはアジャイルで実施する。Draftは本人が明示指定したときだけ作る。** 既存の組織計画正本・WBS・定例業務定義・タスクID・権限を保全し、使える進捗把握と問題解決を先に進める。新Task・二重台帳・毎回の形式審査を増やさない。実施・検収・再開を区別し、未確認は未確認と記す。
 

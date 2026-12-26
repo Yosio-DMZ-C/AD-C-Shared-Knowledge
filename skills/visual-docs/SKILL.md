@@ -1,5 +1,7 @@
 # AD&C｜ガイド・報告の統一HTML/PDF制作Playbook v0.1.1
 
+[この手順の一括ZIP](https://github.com/Yosio-DMZ-C/AI-DODAI-Continuity/releases/download/guides-current/ADNC_visual-docs.zip) ・ [検証と個別取得](https://github.com/Yosio-DMZ-C/AI-DODAI-Continuity/blob/main/docs/OFFLINE_INSTALLER.md#playbook-zips)。採用範囲は本文どおり。展開だけでは実行しません。
+
 <!-- ADNC-VISUAL-DOCS-20261121 -->
 **採用範囲**：2026-11-21本人指示。人間向けガイドの体裁統一、および秘書・PJ・定例レポートとの視覚デザインの共通化。**標準Playbookに紐づく公開可能な人間用ガイドには本体裁を採用し、標準外の個人・外部制作者は任意参加**。**公開ガイド**と**非公開・テンポラリ報告**の公開／保存経路を混同しない。新しい承認ゲート・台帳・Taskを増やさない。
 
