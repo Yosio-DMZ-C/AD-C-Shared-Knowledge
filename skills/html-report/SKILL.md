@@ -1,5 +1,7 @@
 # AD&C｜秘書・PJ・定例の表示レポート制作Playbook v0.1.4
 
+[この手順の一括ZIP](https://github.com/Yosio-DMZ-C/AI-DODAI-Continuity/releases/download/guides-current/ADNC_html-report.zip) ・ [検証と個別取得](https://github.com/Yosio-DMZ-C/AI-DODAI-Continuity/blob/main/docs/OFFLINE_INSTALLER.md#playbook-zips)。採用範囲は本文どおり。展開だけでは実行しません。
+
 <!-- ADNC-HTML-REPORT-20261120 -->
 **適用状態**：本人正式採用（単一HTMLの人間向けVIEW/SNAPSHOTと共通オフラインPython生成ツール）。**公開されている手順・ツールの採用**と、組織内での受入・配備・利用承認は別。組織が定めた利用権限と保存先が優先。既存の秘書専用UI／PJの正本／定例の実行結果は変更しない。
 

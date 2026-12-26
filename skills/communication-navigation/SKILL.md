@@ -1,5 +1,7 @@
 # AD&C 標準コミュニケーション Playbook｜次の一手・実動ボタン・引継ぎ
 
+[この手順の一括ZIP](https://github.com/Yosio-DMZ-C/AI-DODAI-Continuity/releases/download/guides-current/ADNC_communication-navigation.zip) ・ [検証と個別取得](https://github.com/Yosio-DMZ-C/AI-DODAI-Continuity/blob/main/docs/OFFLINE_INSTALLER.md#playbook-zips)。採用範囲は本文どおり。展開だけでは実行しません。
+
 <!-- ADNC-AGILE-EXECUTION-20261116 -->
 > **AD&Cはアジャイルで実施する。Draftは本人が明示指定したときだけ作る。** 既定のゴールは使える成果物・実運用。許可済みの小さな実装→実測→必要な修正→保存・読戻し→次の一手まで進め、Draft保管で完了にしない。失敗・未検証は実態に応じDONE_WITH_ISSUES／NOT_RUN等で既存案件に残し、必要な担当に委任する。既存のDraft表記は過去の状態として保持し、自動で正式採用・本番公開・PASS扱いしない。本人の指示と専門安全条件を優先し、公開・削除・課金・機密送信・危険な不可逆変更は該当操作だけ制限する。
 
