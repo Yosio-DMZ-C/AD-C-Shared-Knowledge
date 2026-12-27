@@ -125,6 +125,7 @@ AI_NAV_PY_PATH=NONE
 |---|---|
 | 組織規程の改訂・例外・矛盾をレビューしたい | [一般インストーラー §5.1](https://github.com/Yosio-DMZ-C/AI-DODAI-Continuity/blob/main/docs/AgentOS-C_設計・構築運用指示書_一般配布版.md)を基準に、[組織規程の照合](#組織規程の照合)を使う。 |
 | Google Docsを作成・書込・読戻ししたい | [限定PASSの実例](cases/chatgpt-gdrive-native-doc-20261009.md) |
+| 制約回線でGoogle APIを使いたい（大きなDrive/Docs応答のgzip・fields・容量制限） | [gzip/fields実測と5 MiB／20 MiB制限](cases/chatgpt-gdrive-native-doc-20261009.md#google-docs-gzipfieldsと副回線上限-2026-12-27) と [共通標準](https://github.com/Yosio-DMZ-C/AI-DODAI-Continuity/blob/main/docs/PROJECT_EXECUTION_STANDARD.md)。数値上限はGMKtec副回線だけに適用。 |
 | AI固有のKB書込機能が使えない | [認可済み直接APIアダプターの再利用](#認可済み直接apiアダプターの再利用) |
 | AI・担当・チャットを交代したい | [引継ぎPlaybook](../chat-handoff/SKILL.md) |
 | 失敗を修復・反復改善したい | [ループ方式選択・反復ナビ](../loop-development/SKILL.md) |
