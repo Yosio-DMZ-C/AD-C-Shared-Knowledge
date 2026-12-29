@@ -247,3 +247,6 @@ Python領域を持たない本Playbookに、見栄えのための空のPythonは
 作業手段を先に選び、案内モードの選択や画面の転記で利用者の操作を増やさない。物理操作の後も自動化できる工程に戻す。
 2026-12-27 本人採用：外部参照できない実行者にも同じ判断基準を届ける。既存ZIPの出典とSHAを利用し、参照版の固定・旧版保全・機械側認可を維持する。置いただけでモデルが読めたとは判定しない。
 ADNC:DESIGNER_NOTE:HUMAN:END -->
+
+## 常設AIサーバー遠隔管理（2026-12-21）
+常設サーバー構築では [REMOTE_ADMIN_SERVER.md](REMOTE_ADMIN_SERVER.md) を必須参照とする。SSH標準はOpenSSH over Tailscale、Orcaはオプション。
